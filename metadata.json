@@ -1,0 +1,6 @@
+{
+  "name": "عراق فريش | IRAQ FRESH — المنيو الرقمي",
+  "description": "المنيو الرقمي التفاعلي لكافيه وعصائر عراق فريش (IRAQ FRESH) مع سلة طافية وطلب مباشر عبر واتساب واستوديو تصميم طبقات SVG.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

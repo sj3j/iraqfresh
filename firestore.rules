@@ -1,0 +1,149 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'hejydbu@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hejydbu@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation helper: AdminUser
+    function isValidAdminUser(data, docId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == docId &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation helper: MenuItemDoc
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'numericId', 'categoryId', 'name_ar', 'priceType',
+          'defaultPrice', 'mediumPrice', 'largePrice', 'options_ar',
+          'isActive', 'hasImage', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'numericId', 'categoryId', 'name_ar', 'priceType',
+          'defaultPrice', 'mediumPrice', 'largePrice', 'options_ar',
+          'isActive', 'hasImage', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.numericId is number && data.numericId >= 1 && data.numericId <= 999999 &&
+        data.categoryId is number && data.categoryId >= 1 && data.categoryId <= 10 &&
+        data.name_ar is string && data.name_ar.size() >= 2 && data.name_ar.size() <= 80 &&
+        data.priceType in ['default', 'multi'] &&
+        data.defaultPrice is number && data.defaultPrice >= 0 && data.defaultPrice <= 5000 &&
+        data.mediumPrice is number && data.mediumPrice >= 0 && data.mediumPrice <= 5000 &&
+        data.largePrice is number && data.largePrice >= 0 && data.largePrice <= 5000 &&
+        data.options_ar is list && data.options_ar.size() <= 10 &&
+        (data.options_ar.size() == 0 || (data.options_ar[0] is string && data.options_ar[0].size() >= 1 && data.options_ar[0].size() <= 40)) &&
+        data.isActive is bool &&
+        data.hasImage is bool &&
+        isValidId(data.updatedBy) && data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation helper: ProductMediaDoc
+    function isValidProductMedia(data, docId) {
+      return data.keys().hasAll(['itemId', 'imageUrl', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['itemId', 'imageUrl', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.itemId) && data.itemId == docId &&
+        data.imageUrl is string && data.imageUrl.size() >= 10 && data.imageUrl.size() <= 220000 &&
+        (
+          data.imageUrl.matches('^https://.+') ||
+          data.imageUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        ) &&
+        isValidId(data.updatedBy) && data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection: /admins/{adminId} (PII/Role isolated)
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (
+        request.auth.uid == adminId || isBootstrappedAdmin()
+      );
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerifiedUser() && isValidId(adminId) &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == request.time &&
+        isBootstrappedAdmin();
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(adminId) && isBootstrappedAdmin();
+    }
+
+    // Collection: /menu_items/{itemId} (Public non-PII menu catalog; Admin-only writes)
+    match /menu_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if request.query.limit <= 200;
+      allow create: if isVerifiedUser() && isValidId(itemId) &&
+        isValidMenuItem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() && isValidId(itemId) &&
+        isValidMenuItem(incoming()) &&
+        incoming().numericId == existing().numericId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'name_ar', 'priceType',
+          'defaultPrice', 'mediumPrice', 'largePrice',
+          'options_ar', 'isActive', 'hasImage', 'updatedBy', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+
+    // Collection: /product_media/{itemId} (Public non-PII product card photos; Admin-only writes)
+    match /product_media/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if request.query.limit <= 200;
+      allow create: if isVerifiedUser() && isValidId(itemId) &&
+        isValidProductMedia(incoming(), itemId) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() && isValidId(itemId) &&
+        isValidProductMedia(incoming(), itemId) &&
+        incoming().itemId == existing().itemId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'updatedBy', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator record granting write access to the Iraq Fresh menu catalog and product images.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 200,
+          "description": "Verified administrator email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed admin role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "MenuItemDoc": {
+      "title": "MenuItemDoc",
+      "description": "Public menu item record stored in Firestore (override for a seeded drink or a newly added drink). Contains no PII.",
+      "type": "object",
+      "properties": {
+        "numericId": {
+          "type": "number",
+          "description": "Positive numeric menu item identifier."
+        },
+        "categoryId": {
+          "type": "number",
+          "description": "Category ID between 1 and 10."
+        },
+        "name_ar": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Arabic display name of the drink."
+        },
+        "priceType": {
+          "type": "string",
+          "enum": ["default", "multi"],
+          "description": "Whether the drink uses a single default price or medium/large pricing."
+        },
+        "defaultPrice": {
+          "type": "number",
+          "description": "Standard price in EGP when priceType is default (0 otherwise)."
+        },
+        "mediumPrice": {
+          "type": "number",
+          "description": "Medium size price in EGP when priceType is multi (0 otherwise)."
+        },
+        "largePrice": {
+          "type": "number",
+          "description": "Large size price in EGP when priceType is multi (0 otherwise)."
+        },
+        "options_ar": {
+          "type": "array",
+          "description": "Optional list of up to 10 Arabic flavor options."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the item is visible on the public QR menu."
+        },
+        "hasImage": {
+          "type": "boolean",
+          "description": "Whether a product card image exists in product_media."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last created or updated the item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of item creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "numericId",
+        "categoryId",
+        "name_ar",
+        "priceType",
+        "defaultPrice",
+        "mediumPrice",
+        "largePrice",
+        "options_ar",
+        "isActive",
+        "hasImage",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductMediaDoc": {
+      "title": "ProductMediaDoc",
+      "description": "Compressed product card image data URL or HTTPS image URL stored separately from menu item metadata for quota efficiency.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID matching the corresponding menu item key."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 220000,
+          "description": "Compressed WebP/JPEG/PNG data URL or HTTPS image URL for the product card."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who uploaded the image."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the image was uploaded."
+        }
+      },
+      "required": ["itemId", "imageUrl", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Private admin allowlist documents; only readable by self or bootstrapped admin."
+    },
+    "/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItemDoc" },
+      "description": "Publicly readable catalog items managed exclusively by authenticated admins."
+    },
+    "/product_media/{itemId}": {
+      "schema": { "$ref": "#/entities/ProductMediaDoc" },
+      "description": "Publicly readable product card images managed exclusively by authenticated admins."
+    }
+  }
+}
