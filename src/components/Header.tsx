@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Search, Truck, X } from 'lucide-react';
 import { IRAQ_FRESH_MENU } from '../data/menu';
 
@@ -7,76 +8,58 @@ interface HeaderProps {
 }
 
 export function Header({ searchQuery, onSearchChange }: HeaderProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const { brand, delivery } = IRAQ_FRESH_MENU;
+
   return (
-    <header className="border-b border-white/[0.08] bg-[#121215]">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Brand identity */}
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#F4F3EF] sm:text-3xl">
-              {IRAQ_FRESH_MENU.brand.name_ar}
-            </h1>
-            <span
-              dir="ltr"
-              className="font-latin text-xs font-semibold tracking-[0.18em] text-[#A3E635] sm:text-sm"
-            >
-              {IRAQ_FRESH_MENU.brand.name_en}
-            </span>
-          </div>
-
-          {/* Delivery info */}
-          <div className="hidden items-center gap-2 text-xs text-zinc-400 sm:flex">
-            <Truck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
-            <span>{IRAQ_FRESH_MENU.delivery.text}</span>
-            <span aria-hidden="true" className="text-zinc-600">
-              ·
-            </span>
-            <span dir="ltr" className="font-latin tabular-nums text-zinc-300">
-              {IRAQ_FRESH_MENU.delivery.whatsapp}
-            </span>
-          </div>
+    <header className="relative bg-fresh text-cream">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[calc(9px+env(safe-area-inset-top))] bg-cream">
+        <div className="absolute top-[calc(100%-1px)] h-[22px] w-full bg-[url('/milk-edge.svg')] bg-center" />
+      </div>
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 pt-[calc(34px+env(safe-area-inset-top))] pb-4 sm:px-6 md:grid-cols-[1fr_minmax(300px,1.8fr)_1fr] md:pb-6 md:pt-10">
+        <div>
+          <h1>
+            <img src="/iraq-fresh.svg" width="166" height="34" alt={brand.name_ar} className="w-[clamp(138px,42vw,180px)]" />
+          </h1>
+          <span dir="ltr" className="font-latin mt-1 block w-fit text-[10px] leading-3 font-bold tracking-[.22em]">
+            {brand.name_en}
+          </span>
         </div>
-
-        {/* Mobile delivery line + compact quick search */}
-        <div className="mt-3 flex flex-col gap-2.5 sm:mt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-xs text-zinc-400 sm:hidden">
-            <Truck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
-            <span>{IRAQ_FRESH_MENU.delivery.text}</span>
-            <span aria-hidden="true" className="text-zinc-600">
-              ·
+        {delivery.available && (
+          <a href={`tel:${delivery.whatsapp}`} className="flex min-h-11 items-center gap-2 justify-self-end rounded-lg text-sm font-bold md:col-start-3 md:row-start-1">
+            <Truck size={21} aria-hidden="true" />
+            <span>
+              التوصيل متاح
+              <span dir="ltr" className="font-latin mt-0.5 hidden text-xs font-medium sm:block">{delivery.whatsapp}</span>
             </span>
-            <span dir="ltr" className="font-latin tabular-nums text-zinc-300">
-              {IRAQ_FRESH_MENU.delivery.whatsapp}
-            </span>
-          </div>
-
-          <div className="relative flex-1 sm:max-w-md">
-            <label htmlFor="menu-search" className="sr-only">
-              ابحث في المنيو عن مشروبك المفضل
-            </label>
-            <Search
-              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
-              aria-hidden="true"
-            />
-            <input
-              id="menu-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="ابحث عن عصير، فرابية، موهيتو، ميلك شيك..."
-              className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#1B1B20] pr-10 pl-10 text-sm text-[#F4F3EF] placeholder:text-zinc-500 transition-colors focus:border-[#A3E635]/60 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => onSearchChange('')}
-                aria-label="مسح البحث"
-                className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 cursor-pointer"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          </a>
+        )}
+        <div className="relative col-span-full text-ink md:col-span-1 md:col-start-2 md:row-start-1">
+          <label htmlFor="menu-search" className="sr-only">ابحث في المنيو عن مشروبك المفضل</label>
+          <Search className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-fresh" size={20} aria-hidden="true" />
+          <input
+            ref={input}
+            id="menu-search"
+            type="search"
+            enterKeyHint="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="ابحث عن مشروبك المفضل"
+            className="h-[46px] w-full rounded-[14px] bg-white px-12 text-base placeholder:text-muted"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                onSearchChange('');
+                input.current?.focus();
+              }}
+              aria-label="مسح البحث"
+              className="absolute top-1/2 left-1 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted hover:text-fresh"
+            >
+              <X size={19} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig, useReducedMotion } from 'framer-motion';
 import { SearchX } from 'lucide-react';
 import { IRAQ_FRESH_MENU, type MenuItem, type SizeKey } from '../data/menu';
 import { useCatalog } from '../context/CatalogContext';
@@ -38,6 +39,7 @@ export function MenuPage() {
   const [bounceSignal, setBounceSignal] = useState(0);
 
   const anchorRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotion = useReducedMotion();
   const nextOrbIdRef = useRef(1);
 
   useEffect(() => {
@@ -59,7 +61,17 @@ export function MenuPage() {
     [publicCategories]
   );
 
-  const { totalItems } = useMemo(() => getCartTotals(cart), [cart]);
+  const query = searchQuery.trim();
+  const groups = filteredCategories.map((category) => ({
+    id: category.id,
+    title: category.name_ar.replace(/^قسم /, ''),
+    items: category.items.map((item) => ({ item, category })),
+  }));
+  const sections = query
+    ? [{ id: 'search', title: 'نتائج البحث', items: groups.flatMap((group) => group.items) }]
+    : groups;
+
+  const { totalItems, totalPrice } = useMemo(() => getCartTotals(cart), [cart]);
 
   const quantityByKey = useMemo(() => {
     const map: Record<string, number> = {};
@@ -81,6 +93,7 @@ export function MenuPage() {
         addToCartState(prev, item, categoryName, selectedSize, selectedOption)
       );
 
+      if (reducedMotion) return;
       const anchorRect = anchorRef.current?.getBoundingClientRect();
       if (anchorRect) {
         const orbId = nextOrbIdRef.current++;
@@ -94,7 +107,7 @@ export function MenuPage() {
         setBounceSignal((n) => n + 1);
       }
     },
-    []
+    [reducedMotion]
   );
 
   const handleOrbComplete = useCallback((orbId: number) => {
@@ -112,119 +125,97 @@ export function MenuPage() {
 
   const handleSelectCategory = useCallback((id: number | 'all') => {
     setSelectedCategoryId(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#121215] text-[#F4F3EF]">
-      <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+    <MotionConfig reducedMotion="user">
+      <div dir="rtl" className="storefront min-h-screen bg-cream text-ink">
+        <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <CategoryBar
+          categories={publicCategories}
+          selectedCategoryId={selectedCategoryId}
+          onSelectCategory={handleSelectCategory}
+        />
 
-      <CategoryBar
-        categories={publicCategories}
-        selectedCategoryId={selectedCategoryId}
-        onSelectCategory={handleSelectCategory}
-      />
-
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6">
-        {filteredCategories.length === 0 ? (
-          <section className="mx-auto max-w-md rounded-3xl border border-white/[0.08] bg-[#1B1B20] px-6 py-12 text-center">
-            <SearchX className="mx-auto h-10 w-10 text-zinc-500" aria-hidden="true" />
-            <h2 className="mt-4 text-lg font-bold text-[#F4F3EF]">
-              لا توجد نتائج مطابقة لبحثك
-            </h2>
-            <p className="mt-1.5 text-sm text-zinc-400">
-              جرب كلمة أخرى مثل مانجو، فرابية، موهيتو، أو شاي.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategoryId('all');
-              }}
-              className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[#A3E635] px-5 py-2 text-xs font-extrabold text-[#121215] transition-colors hover:bg-[#BEF264] cursor-pointer"
-            >
-              عرض كل المشروبات ({totalCatalogItems})
-            </button>
-          </section>
-        ) : (
-          <div className="space-y-10">
-            {filteredCategories.map((category) => (
-              <section
-                key={category.id}
-                aria-labelledby={`category-heading-${category.id}`}
+        <main className="mx-auto max-w-6xl px-3.5 pt-1 pb-9 sm:px-6 sm:pt-4">
+          {filteredCategories.length === 0 ? (
+            <section className="mx-auto max-w-md rounded-3xl border border-line bg-white px-6 py-10 text-center">
+              <SearchX className="mx-auto size-10 text-muted" aria-hidden="true" />
+              <h2 role="status" className="mt-4 text-lg font-bold">لا توجد نتائج مطابقة لبحثك</h2>
+              <p className="mt-2 text-sm text-muted">جرّب كلمة أخرى أو ابحث في كل الأقسام.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  handleSelectCategory('all');
+                }}
+                className="mt-5 min-h-11 rounded-xl bg-fresh px-5 text-sm font-bold text-white hover:bg-ink"
               >
-                <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-white/[0.08] pb-2.5">
-                  <div className="flex items-baseline gap-2.5">
-                    <h2
-                      id={`category-heading-${category.id}`}
-                      className="text-xl font-extrabold text-[#F4F3EF] sm:text-2xl"
-                    >
-                      {category.name_ar}
+                عرض كل المشروبات ({totalCatalogItems})
+              </button>
+            </section>
+          ) : (
+            <div className="space-y-8">
+              {sections.map(({ id, title, items }) => (
+                <section key={id} aria-labelledby={`category-heading-${id}`}>
+                  <div className="mb-2.5 flex items-baseline justify-between gap-3 px-0.5">
+                    <h2 id={`category-heading-${id}`} className="text-[22px] font-extrabold sm:text-2xl">
+                      {title}
                     </h2>
-                    {category.name_en && (
-                      <span
-                        dir="ltr"
-                        className="font-latin text-xs font-semibold tracking-wider text-zinc-500"
-                      >
-                        {category.name_en}
-                      </span>
-                    )}
+                    <span aria-live={query ? 'polite' : 'off'} className="text-sm font-bold text-muted tabular-nums">
+                      {items.length} {items.length >= 3 && items.length <= 10
+                        ? (query ? 'نتائج' : 'أصناف')
+                        : (query ? 'نتيجة' : 'صنف')}
+                    </span>
                   </div>
-                  <span className="tabular-nums text-xs font-semibold text-zinc-500">
-                    {category.items.length} صنف
-                  </span>
-                </div>
+                  <div className="divide-y divide-line rounded-[20px] border border-line bg-white [&>article:first-child]:rounded-t-[20px] [&>article:last-child]:rounded-b-[20px] md:grid md:grid-cols-2 md:gap-3.5 md:divide-y-0 md:border-0 md:bg-transparent lg:grid-cols-3">
+                    {items.map(({ item, category }) => (
+                      <ProductCard
+                        key={item.docId}
+                        item={item}
+                        category={category}
+                        searchQuery={query}
+                        quantityByKey={quantityByKey}
+                        onAdd={handleAddToCart}
+                        onUpdateQuantity={handleUpdateQuantity}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </main>
 
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {category.items.map((item) => (
-                    <ProductCard
-                      key={item.docId}
-                      item={item}
-                      category={category}
-                      quantityByKey={quantityByKey}
-                      onAdd={handleAddToCart}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
+        <footer className={`border-t border-line px-4 pt-5 text-center text-sm text-muted ${totalItems ? 'pb-28' : 'pb-6'}`}>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span className="font-bold text-fresh">{IRAQ_FRESH_MENU.brand.name_ar}</span>
+            <span>{IRAQ_FRESH_MENU.delivery.text}</span>
+            <a href={`tel:${IRAQ_FRESH_MENU.delivery.whatsapp}`} dir="ltr" className="font-latin py-2 font-semibold text-fresh tabular-nums">
+              {IRAQ_FRESH_MENU.delivery.whatsapp}
+            </a>
           </div>
-        )}
-      </main>
+        </footer>
 
-      <footer className="border-t border-white/[0.07] bg-[#121215] py-6 text-center text-xs text-zinc-500">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4">
-          <span className="font-bold text-zinc-300">
-            {IRAQ_FRESH_MENU.brand.name_ar} ·{' '}
-            <span dir="ltr" className="font-latin">
-              {IRAQ_FRESH_MENU.brand.name_en}
-            </span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{IRAQ_FRESH_MENU.delivery.text}</span>
-          <span aria-hidden="true">·</span>
-          <span dir="ltr" className="font-latin tabular-nums text-zinc-400">
-            {IRAQ_FRESH_MENU.delivery.whatsapp}
-          </span>
-        </div>
-      </footer>
+        <FloatingCart
+          anchorRef={anchorRef}
+          totalItems={totalItems}
+          totalPrice={totalPrice}
+          bounceSignal={bounceSignal}
+          flyingOrbs={flyingOrbs}
+          onOrbComplete={handleOrbComplete}
+          onOpenCart={() => setIsCartOpen(true)}
+        />
 
-      <FloatingCart
-        anchorRef={anchorRef}
-        totalItems={totalItems}
-        bounceSignal={bounceSignal}
-        flyingOrbs={flyingOrbs}
-        onOrbComplete={handleOrbComplete}
-        onOpenCart={() => setIsCartOpen(true)}
-      />
-
-      <CartModal
-        isOpen={isCartOpen}
-        cart={cart}
-        onClose={() => setIsCartOpen(false)}
-        onUpdateQuantity={handleUpdateQuantity}
-        onClearCart={handleClearCart}
-      />
-    </div>
+        <CartModal
+          isOpen={isCartOpen}
+          cart={cart}
+          onClose={() => setIsCartOpen(false)}
+          onUpdateQuantity={handleUpdateQuantity}
+          onClearCart={handleClearCart}
+        />
+      </div>
+    </MotionConfig>
   );
 }
