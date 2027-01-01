@@ -65,7 +65,7 @@ export const ROLE_DEFINITIONS: Record<AdminRole, RoleDefinition> = {
       'إضافة وتعديل وحذف أصناف المنيو والأسعار',
       'رفع وتغيير وحذف صور بطاقات المنتجات',
     ],
-    badgeClass: 'bg-[#A3E635]/15 text-[#A3E635] border-[#A3E635]/35',
+    badgeClass: 'bg-fresh text-white border-fresh',
   },
   manager: {
     id: 'manager',
@@ -77,7 +77,7 @@ export const ROLE_DEFINITIONS: Record<AdminRole, RoleDefinition> = {
       'إظهار وإخفاء المشروبات',
       'رفع وتغيير وحذف صور بطاقات المنتجات',
     ],
-    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    badgeClass: 'bg-ice text-fresh border-fresh/25',
   },
   editor: {
     id: 'editor',
@@ -89,7 +89,7 @@ export const ROLE_DEFINITIONS: Record<AdminRole, RoleDefinition> = {
       'إظهار وإخفاء المشروبات ورفع صور جديدة',
       'لا يملك صلاحية حذف الأصناف أو الصور أو إدارة الفريق',
     ],
-    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
   },
   viewer: {
     id: 'viewer',
@@ -101,7 +101,7 @@ export const ROLE_DEFINITIONS: Record<AdminRole, RoleDefinition> = {
       'استعراض كافة الأصناف النشطة والمخفية',
       'بدون صلاحية تعديل أو إضافة أو حذف',
     ],
-    badgeClass: 'bg-zinc-500/20 text-zinc-300 border-zinc-500/35',
+    badgeClass: 'bg-cream text-muted border-line',
   },
 };
 

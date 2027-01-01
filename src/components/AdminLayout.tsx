@@ -6,10 +6,10 @@ import {
   Loader2,
   LogOut,
   Package,
-  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { IRAQ_FRESH_MENU } from '../data/menu';
 import { ADMIN_TEAM_PATH, ROLE_DEFINITIONS } from '../utils/adminRoles';
 import { ADMIN_DASHBOARD_PATH, ADMIN_ITEMS_PATH } from '../utils/catalog';
 
@@ -26,10 +26,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#121215] text-[#F4F4F6] flex flex-col items-center justify-center gap-3 px-4"
+        className="storefront min-h-screen bg-cream text-ink flex flex-col items-center justify-center gap-3 px-4"
       >
-        <Loader2 className="w-7 h-7 animate-spin text-[#A3E635]" />
-        <p className="text-sm text-[#A1A1AA]">جاري التحقق من صلاحية الدخول...</p>
+        <Loader2 className="w-7 h-7 animate-spin text-fresh" aria-hidden="true" />
+        <p className="text-sm font-semibold text-muted">جاري التحقق من صلاحية الدخول...</p>
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     },
     {
       to: ADMIN_ITEMS_PATH,
-      label: 'إدارة الأصناف',
+      label: 'الأصناف',
       icon: Package,
       active: location.pathname === ADMIN_ITEMS_PATH,
     },
@@ -71,79 +71,130 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#121215] text-[#F4F4F6] flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#121215]/95 backdrop-blur-md border-b border-white/[0.08]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Zone 1: Brand */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/30 flex items-center justify-center text-[#A3E635]">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-base font-extrabold tracking-tight text-white">عراق فريش</p>
-              <p className="text-[11px] font-medium text-[#A1A1AA]">بوابة إدارة المنيو</p>
-            </div>
-          </div>
+    <div dir="rtl" className="storefront min-h-screen bg-cream text-ink flex flex-col">
+      {/* Storefront-matched Fresh Blue Header with wavy milk edge */}
+      <header className="relative bg-fresh text-cream">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[calc(9px+env(safe-area-inset-top))] bg-cream"
+        >
+          <div className="absolute top-[calc(100%-1px)] h-[22px] w-full bg-[url('/milk-edge.svg')] bg-center" />
+        </div>
 
-          {/* Zone 2: Primary Navigation */}
-          <nav aria-label="تنقل لوحة الإدارة" className="flex items-center gap-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                    item.active
-                      ? 'bg-[#A3E635] text-[#0D1A12]'
-                      : 'text-[#A1A1AA] hover:text-white hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline">{item.label}</span>
-                </Link>
-              );
-            })}
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-[calc(34px+env(safe-area-inset-top))] pb-4 sm:px-6 md:pt-10 md:pb-5">
+          {/* Zone 1: Brand wordmark */}
+          <Link
+            to={ADMIN_DASHBOARD_PATH}
+            className="shrink-0 rounded-lg focus-visible:outline-white"
+            aria-label={`${IRAQ_FRESH_MENU.brand.name_ar} — لوحة الإدارة`}
+          >
+            <img
+              src="/iraq-fresh.svg"
+              width="166"
+              height="34"
+              alt={IRAQ_FRESH_MENU.brand.name_ar}
+              className="w-[126px] sm:w-[152px]"
+            />
+          </Link>
+
+          {/* Zone 2: Desktop Primary Navigation */}
+          <nav
+            aria-label="تنقل لوحة الإدارة"
+            className="hidden md:flex items-center gap-6"
+          >
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`relative py-2 text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  item.active
+                    ? 'text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-cream'
+                    : 'text-cream/80 hover:text-white'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-[#A1A1AA] hover:text-white hover:bg-white/[0.06] transition-colors"
+              className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-cream/80 hover:text-white whitespace-nowrap shrink-0 transition-colors"
             >
-              <ExternalLink className="w-4 h-4 shrink-0" />
-              <span className="hidden md:inline">عرض المنيو</span>
+              <span>عرض المنيو</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </Link>
           </nav>
 
-          {/* Zone 3: Admin Identity & Sign Out */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span
-              className={`hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${roleDef.badgeClass}`}
-            >
-              {roleDef.label_ar}
-            </span>
-            <div className="hidden lg:block text-left" dir="ltr">
-              <p className="text-xs font-medium text-white truncate max-w-[180px]">
+          {/* Zone 3: Identity & Sign Out */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden lg:block text-left leading-tight" dir="ltr">
+              <p className="text-xs font-bold text-white truncate max-w-[180px]">
                 {user.displayName || roleDef.label_en}
+                <span className="font-normal text-cream/75"> · {roleDef.label_en}</span>
               </p>
-              <p className="text-[11px] text-[#71717A] truncate max-w-[180px]">
+              <p className="text-[11px] text-cream/75 truncate max-w-[180px]">
                 {user.email}
               </p>
             </div>
+
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-red-500/15 hover:text-red-300 border border-white/[0.08] text-xs font-semibold text-[#D4D4D8] transition-colors cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[13px] bg-white/14 px-3.5 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-berry"
               aria-label="تسجيل الخروج"
             >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">خروج</span>
+              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>خروج</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      {/* Mobile Navigation Rail (mirrors storefront CategoryBar) */}
+      <nav
+        aria-label="تنقل لوحة الإدارة للجوال"
+        className="sticky top-0 z-30 border-b border-line bg-cream md:hidden"
+      >
+        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-3.5 py-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[13px] border px-3.5 text-sm font-bold whitespace-nowrap transition-colors ${
+                  item.active
+                    ? 'border-fresh bg-fresh text-white'
+                    : 'border-line bg-white text-fresh hover:border-fresh'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <Link
+            to="/"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[13px] border border-line bg-white px-3.5 text-sm font-bold text-fresh whitespace-nowrap transition-colors hover:border-fresh"
+          >
+            <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>المنيو</span>
+          </Link>
+        </div>
+      </nav>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {children}
       </main>
+
+      <footer className="border-t border-line px-4 py-5 text-center text-xs text-muted">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+          <span className="font-bold text-fresh">{IRAQ_FRESH_MENU.brand.name_ar}</span>
+          <span aria-hidden="true">·</span>
+          <span>بوابة إدارة المنيو</span>
+          <span aria-hidden="true">·</span>
+          <span>{roleDef.label_ar}</span>
+        </div>
+      </footer>
     </div>
   );
 }

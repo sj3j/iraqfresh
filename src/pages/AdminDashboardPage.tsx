@@ -5,11 +5,8 @@ import {
   Check,
   Copy,
   Image as ImageIcon,
-  Layers,
-  Package,
   Plus,
   RefreshCw,
-  Tag,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -58,32 +55,35 @@ export function AdminDashboardPage() {
   return (
     <div className="space-y-8" data-testid="admin-dashboard-page">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
             لوحة التحكم
           </h1>
-          <p className="text-sm text-[#A1A1AA] mt-1">
+          <p className="mt-1 text-sm text-muted">
             نظرة فورية على أصناف منيو عراق فريش، الأسعار، وتغطية صور المنتجات.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={refreshing || loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#1B1B20] hover:bg-[#23232A] border border-white/[0.08] text-sm font-semibold text-[#E4E4E7] transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[13px] border border-line bg-white px-4 text-sm font-bold text-fresh whitespace-nowrap shrink-0 transition-colors hover:border-fresh disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
             <span>تحديث</span>
           </button>
           {canEditCatalog && (
             <Link
               to={`${ADMIN_ITEMS_PATH}?new=1`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-sm font-bold transition-colors"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[13px] bg-fresh px-4 text-sm font-bold text-white whitespace-nowrap shrink-0 transition-colors hover:bg-ink"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               <span>إضافة صنف جديد</span>
             </Link>
           )}
@@ -91,121 +91,118 @@ export function AdminDashboardPage() {
       </div>
 
       {syncError && (
-        <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-4 py-3 text-sm text-amber-200">
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+        >
           {syncError}
         </div>
       )}
 
       {/* KPI Strip */}
-      <section aria-label="إحصائيات المنيو" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A1A1AA]">إجمالي الأصناف</span>
-            <Package className="w-4 h-4 text-[#A3E635]" />
-          </div>
-          <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
+      <section aria-label="إحصائيات المنيو" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <div className="rounded-[20px] border border-line bg-white p-5">
+          <p className="text-xs font-bold text-muted">إجمالي الأصناف</p>
+          <p className="mt-2.5 text-3xl font-extrabold text-ink tabular-nums">
             {stats.totalItems}
           </p>
-          <p className="text-xs text-[#71717A] mt-1">
+          <p className="mt-1 text-xs text-muted">
             موزعة على {stats.totalCategories} أقسام
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A1A1AA]">الأصناف النشطة</span>
-            <Layers className="w-4 h-4 text-[#A3E635]" />
-          </div>
-          <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
+        <div className="rounded-[20px] border border-line bg-white p-5">
+          <p className="text-xs font-bold text-muted">الأصناف النشطة</p>
+          <p className="mt-2.5 text-3xl font-extrabold text-fresh tabular-nums">
             {stats.activeItems}
           </p>
-          <p className="text-xs text-[#71717A] mt-1">
+          <p className="mt-1 text-xs text-muted">
             {stats.hiddenItems === 0
               ? 'جميع الأصناف ظاهرة للعملاء'
               : `${stats.hiddenItems} صنف مخفي مؤقتاً`}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A1A1AA]">بطاقات بصور</span>
-            <ImageIcon className="w-4 h-4 text-[#A3E635]" />
+        <div className="rounded-[20px] border border-line bg-white p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs font-bold text-muted">بطاقات بصور</p>
+            <span className="text-xs font-extrabold text-fresh tabular-nums">
+              {photoCoverage}%
+            </span>
           </div>
-          <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
+          <p className="mt-2.5 text-3xl font-extrabold text-ink tabular-nums">
             {stats.itemsWithImages}
-            <span className="text-base font-semibold text-[#71717A] mr-1">
+            <span className="mr-1 text-base font-semibold text-muted">
               / {stats.totalItems}
             </span>
           </p>
-          <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-ice">
             <div
-              className="h-full rounded-full bg-[#A3E635] transition-all duration-300"
+              className="h-full rounded-full bg-fresh transition-all duration-300"
               style={{ width: `${photoCoverage}%` }}
             />
           </div>
         </div>
 
-        <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#A1A1AA]">متوسط السعر</span>
-            <Tag className="w-4 h-4 text-[#A3E635]" />
-          </div>
-          <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
+        <div className="rounded-[20px] border border-line bg-white p-5">
+          <p className="text-xs font-bold text-muted">متوسط السعر</p>
+          <p className="mt-2.5 text-3xl font-extrabold text-ink tabular-nums">
             {stats.averagePrice}
-            <span className="text-sm font-semibold text-[#A1A1AA] mr-1">ج.م</span>
+            <span className="mr-1 text-sm font-bold text-muted">ج.م</span>
           </p>
-          <p className="text-xs text-[#71717A] mt-1">
-            {stats.multiSizeItems} بحجمين • {stats.flavorOptionItems} بنكهات
+          <p className="mt-1 text-xs text-muted">
+            {stats.multiSizeItems} بحجمين · {stats.flavorOptionItems} بنكهات
           </p>
         </div>
       </section>
 
       {/* Main Split: Categories Coverage + Quick Access */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 rounded-2xl bg-[#1B1B20] border border-white/[0.07] overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/[0.07] flex items-center justify-between">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <section className="overflow-hidden rounded-[20px] border border-line bg-white lg:col-span-2">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
             <div>
-              <h2 className="text-base font-bold text-white">الأقسام وتغطية الصور</h2>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
+              <h2 className="text-base font-extrabold text-ink">الأقسام وتغطية الصور</h2>
+              <p className="mt-0.5 text-xs text-muted">
                 اضغط على أي قسم لإدارة أصنافه ورفع صور البطاقات مباشرة
               </p>
             </div>
             <Link
               to={ADMIN_ITEMS_PATH}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#A3E635] hover:text-[#6EE7A0]"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-fresh whitespace-nowrap shrink-0 transition-colors hover:text-ink"
             >
               <span>كل الأصناف</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="divide-y divide-white/[0.06]">
+          <div className="divide-y divide-line">
             {stats.byCategory.map((cat) => {
               const pct = cat.total > 0 ? Math.round((cat.withImages / cat.total) * 100) : 0;
+              const cleanName = cat.name_ar.replace(/^قسم /, '');
               return (
                 <Link
                   key={cat.id}
                   to={`${ADMIN_ITEMS_PATH}?category=${cat.id}`}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-white/[0.03] transition-colors"
+                  className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-ice/55"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-white truncate">{cat.name_ar}</p>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">
-                      {cat.total} صنف • {cat.withImages} بصورة
+                    <p className="truncate text-sm font-bold text-ink">{cleanName}</p>
+                    <p className="mt-0.5 text-xs text-muted tabular-nums">
+                      {cat.total} صنف · {cat.withImages} بصورة
                     </p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <div className="w-24 sm:w-32 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                    <div className="h-2 w-24 overflow-hidden rounded-full bg-ice sm:w-32">
                       <div
-                        className="h-full rounded-full bg-[#A3E635]"
+                        className="h-full rounded-full bg-fresh"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <span className="text-xs font-semibold text-[#A1A1AA] w-9 text-left tabular-nums">
+                    <span className="w-9 text-left text-xs font-bold text-fresh tabular-nums">
                       {pct}%
                     </span>
-                    <ArrowLeft className="w-4 h-4 text-[#71717A]" />
+                    <ArrowLeft className="h-4 w-4 text-edge" aria-hidden="true" />
                   </div>
                 </Link>
               );
@@ -213,71 +210,78 @@ export function AdminDashboardPage() {
           </div>
         </section>
 
-        <aside className="space-y-4">
-          <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5 space-y-4">
-            <h2 className="text-base font-bold text-white">إجراءات سريعة</h2>
-            <div className="space-y-2.5">
+        <aside className="space-y-5">
+          {/* Quick Actions (clean hairline list, no nested cards) */}
+          <div className="overflow-hidden rounded-[20px] border border-line bg-white">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-base font-extrabold text-ink">إجراءات سريعة</h2>
+            </div>
+            <div className="divide-y divide-line">
               {isOwner && (
                 <Link
                   to={ADMIN_TEAM_PATH}
-                  className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#A3E635]/10 hover:bg-[#A3E635]/15 border border-[#A3E635]/25 text-sm font-semibold text-white transition-colors"
+                  className="flex items-center justify-between px-5 py-3.5 text-sm font-bold text-fresh transition-colors hover:bg-ice/60"
                 >
                   <span className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4 text-[#A3E635]" />
-                    إدارة المسؤولين والأدوار
+                    <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>إدارة المسؤولين والأدوار</span>
                   </span>
-                  <ArrowLeft className="w-4 h-4 text-[#A3E635]" />
+                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </Link>
               )}
               <Link
                 to={ADMIN_ITEMS_PATH}
-                className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-sm font-semibold text-white transition-colors"
+                className="flex items-center justify-between px-5 py-3.5 text-sm font-bold text-ink transition-colors hover:bg-ice/55 hover:text-fresh"
               >
                 <span className="flex items-center gap-2.5">
-                  <ImageIcon className="w-4 h-4 text-[#A3E635]" />
-                  {canEditCatalog ? 'رفع صور بطاقات المنتجات' : 'استعراض أصناف المنيو'}
+                  <ImageIcon className="h-4 w-4 shrink-0 text-fresh" aria-hidden="true" />
+                  <span>
+                    {canEditCatalog ? 'رفع صور بطاقات المنتجات' : 'استعراض أصناف المنيو'}
+                  </span>
                 </span>
-                <ArrowLeft className="w-4 h-4 text-[#71717A]" />
+                <ArrowLeft className="h-4 w-4 shrink-0 text-edge" aria-hidden="true" />
               </Link>
               {canEditCatalog && (
                 <Link
                   to={`${ADMIN_ITEMS_PATH}?new=1`}
-                  className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-sm font-semibold text-white transition-colors"
+                  className="flex items-center justify-between px-5 py-3.5 text-sm font-bold text-ink transition-colors hover:bg-ice/55 hover:text-fresh"
                 >
                   <span className="flex items-center gap-2.5">
-                    <Plus className="w-4 h-4 text-[#A3E635]" />
-                    إضافة مشروب أو سعر جديد
+                    <Plus className="h-4 w-4 shrink-0 text-fresh" aria-hidden="true" />
+                    <span>إضافة مشروب أو سعر جديد</span>
                   </span>
-                  <ArrowLeft className="w-4 h-4 text-[#71717A]" />
+                  <ArrowLeft className="h-4 w-4 shrink-0 text-edge" aria-hidden="true" />
                 </Link>
               )}
             </div>
           </div>
 
-          {/* Private Bookmark Helper (visible only to authenticated admin) */}
-          <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-white">رابط الدخول السري للإدارة</h2>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+          {/* Private Bookmark Helper */}
+          <div className="space-y-3 rounded-[20px] border border-line bg-white p-5">
+            <h2 className="text-sm font-extrabold text-ink">رابط الدخول السري للإدارة</h2>
+            <p className="text-xs leading-relaxed text-muted">
               هذا الرابط غير ظاهر في المنيو العام. احفظه في المفضلة للوصول السريع لاحقاً:
             </p>
             <div
               dir="ltr"
-              className="flex items-center justify-between gap-2 rounded-xl bg-[#121215] border border-white/[0.08] px-3 py-2"
+              className="flex items-center justify-between gap-2 rounded-[13px] border border-line bg-cream px-3 py-2"
             >
-              <code className="text-xs text-[#A3E635] truncate">{SECRET_ADMIN_SIGNIN_PATH}</code>
+              <code className="truncate font-latin text-xs font-semibold text-fresh">
+                {SECRET_ADMIN_SIGNIN_PATH}
+              </code>
               <button
                 type="button"
                 onClick={handleCopySecret}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-white shrink-0 transition-colors cursor-pointer"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-ice px-2.5 py-1 text-xs font-bold text-fresh transition-colors hover:bg-fresh hover:text-white"
               >
                 {copiedSecret ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#A3E635]" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>تم</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>نسخ</span>
                   </>
                 )}

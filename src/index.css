@@ -70,7 +70,7 @@
   }
 }
 
-/* Storefront tokens. The admin portal retains its existing dark surfaces. */
+/* Iraq Fresh unified design tokens shared across storefront and admin portal. */
 @theme {
   --color-cream: #fff8ef;
   --color-fresh: #104a76;
@@ -101,7 +101,7 @@ html:has(.storefront dialog[open]) {
   background: var(--color-fresh);
 }
 
-.storefront :is(button, a, input, textarea):focus-visible {
+.storefront :is(button, a, input, textarea, select):focus-visible {
   outline: 3px solid var(--color-fresh);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px white;

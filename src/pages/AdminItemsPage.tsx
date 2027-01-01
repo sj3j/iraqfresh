@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { IRAQ_FRESH_MENU, isMultiSizePrice } from '../data/menu';
+import { DrinkThumbnail } from '../components/DrinkThumbnail';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import {
@@ -153,7 +154,7 @@ export function AdminItemsPage() {
   const categoryNameById = useMemo(() => {
     const map = new Map<number, string>();
     for (const c of IRAQ_FRESH_MENU.categories) {
-      map.set(c.id, c.name_ar);
+      map.set(c.id, c.name_ar.replace(/^قسم /, ''));
     }
     return map;
   }, []);
@@ -223,7 +224,9 @@ export function AdminItemsPage() {
       await toggleItemActive(item);
       showFeedback(
         'success',
-        item.isActive ? `تم إخفاء "${item.name_ar}" من المنيو.` : `تم تفعيل "${item.name_ar}" في المنيو.`
+        item.isActive
+          ? `تم إخفاء "${item.name_ar}" من المنيو.`
+          : `تم تفعيل "${item.name_ar}" في المنيو.`
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'تعذر تحديث حالة الصنف.';
@@ -351,13 +354,13 @@ export function AdminItemsPage() {
   return (
     <div className="space-y-6" data-testid="admin-items-page">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
             إدارة الأصناف والصور
           </h1>
-          <p className="text-sm text-[#A1A1AA] mt-1">
-            عدّل الأسعار أو ارفع صورة لكل بطاقة منتج ليظهر التحديث فوراً في المنيو العام.
+          <p className="mt-1 text-sm text-muted">
+            عدّل الأسعار أو ارفع صورة لكل مشروب ليظهر التحديث فوراً في منيو العملاء.
           </p>
         </div>
 
@@ -368,9 +371,9 @@ export function AdminItemsPage() {
               setEditor(createEmptyEditor(selectedCategory || 1));
               setEditorError(null);
             }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-sm font-bold transition-colors cursor-pointer shrink-0"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[13px] bg-fresh px-4 text-sm font-bold text-white whitespace-nowrap transition-colors hover:bg-ink"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             <span>إضافة صنف جديد</span>
           </button>
         )}
@@ -379,9 +382,10 @@ export function AdminItemsPage() {
       {!canEditCatalog && (
         <div
           role="note"
-          className="rounded-xl bg-zinc-500/10 border border-white/[0.1] px-4 py-3 text-xs font-medium text-zinc-300"
+          className="rounded-2xl border border-line bg-white px-4 py-3 text-xs font-medium text-muted"
         >
-          حسابك بدور <strong>مشاهد (Viewer)</strong> — يمكنك استعراض الأصناف والأسعار والصور بحرية دون صلاحية التعديل أو الحذف.
+          حسابك بدور <strong className="text-ink">مشاهد (Viewer)</strong> — يمكنك استعراض
+          الأصناف والأسعار والصور بحرية دون صلاحية التعديل أو الحذف.
         </div>
       )}
 
@@ -389,42 +393,45 @@ export function AdminItemsPage() {
       {feedback && (
         <div
           role="status"
-          className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium border ${
+          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold ${
             feedback.type === 'success'
-              ? 'bg-[#A3E635]/10 border-[#A3E635]/30 text-[#86EFAC]'
-              : 'bg-red-500/10 border-red-500/30 text-red-300'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-berry/25 bg-berry/[0.07] text-berry'
           }`}
         >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             {feedback.text}
           </span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-current opacity-70 hover:opacity-100 cursor-pointer"
+            className="rounded-lg p-1 text-current opacity-70 hover:opacity-100"
             aria-label="إغلاق الإشعار"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-4 space-y-3.5">
-        <div className="flex flex-col md:flex-row gap-3">
+      <div className="space-y-3.5 rounded-[20px] border border-line bg-white p-4">
+        <div className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#71717A] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search
+              className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-fresh"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث باسم المشروب أو القسم أو النكهة..."
-              className="w-full h-10 pr-10 pl-3 rounded-xl bg-[#121215] border border-white/[0.08] text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#A3E635]/50"
+              className="h-11 w-full rounded-[13px] border border-line bg-cream pr-10 pl-3 text-sm text-ink placeholder:text-muted transition-colors focus:border-fresh focus:bg-white"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
             {(
               [
                 { id: 'all', label: 'الكل' },
@@ -436,11 +443,12 @@ export function AdminItemsPage() {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={filterMode === tab.id}
                 onClick={() => setFilterMode(tab.id)}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`min-h-11 shrink-0 rounded-[13px] border px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
                   filterMode === tab.id
-                    ? 'bg-white text-[#121215]'
-                    : 'bg-[#121215] text-[#A1A1AA] hover:text-white border border-white/[0.07]'
+                    ? 'border-fresh bg-fresh text-white'
+                    : 'border-line bg-cream text-fresh hover:border-fresh'
                 }`}
               >
                 {tab.label}
@@ -449,15 +457,16 @@ export function AdminItemsPage() {
           </div>
         </div>
 
-        {/* Category Filter Scroll Row */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        {/* Category Filter Scroll Row (mirrors storefront CategoryBar) */}
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
           <button
             type="button"
+            aria-pressed={selectedCategory === 0}
             onClick={() => setSelectedCategory(0)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+            className={`min-h-10 shrink-0 rounded-[12px] border px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
               selectedCategory === 0
-                ? 'bg-[#A3E635] text-[#0D1A12]'
-                : 'bg-white/[0.04] text-[#A1A1AA] hover:text-white'
+                ? 'border-fresh bg-fresh text-white'
+                : 'border-line bg-white text-fresh hover:border-fresh'
             }`}
           >
             كل الأقسام
@@ -466,42 +475,44 @@ export function AdminItemsPage() {
             <button
               key={cat.id}
               type="button"
+              aria-pressed={selectedCategory === cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`min-h-10 shrink-0 rounded-[12px] border px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
                 selectedCategory === cat.id
-                  ? 'bg-[#A3E635] text-[#0D1A12]'
-                  : 'bg-white/[0.04] text-[#A1A1AA] hover:text-white'
+                  ? 'border-fresh bg-fresh text-white'
+                  : 'border-line bg-white text-fresh hover:border-fresh'
               }`}
             >
-              {cat.name_ar}
+              {cat.name_ar.replace(/^قسم /, '')}
             </button>
           ))}
         </div>
       </div>
 
       {/* Results Count */}
-      <div className="flex items-center justify-between text-xs text-[#A1A1AA] px-1">
+      <div className="flex items-center justify-between px-1 text-xs font-semibold text-muted">
         <span>
-          عرض <strong className="text-white tabular-nums">{flatItems.length}</strong> صنف
+          عرض <strong className="font-extrabold text-ink tabular-nums">{flatItems.length}</strong>{' '}
+          صنف
         </span>
         {loading && (
-          <span className="inline-flex items-center gap-1.5 text-[#A3E635]">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            جاري المزامنة...
+          <span className="inline-flex items-center gap-1.5 text-fresh">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <span>جاري المزامنة...</span>
           </span>
         )}
       </div>
 
       {/* Items Grid */}
       {flatItems.length === 0 ? (
-        <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] py-14 px-6 text-center">
-          <p className="text-base font-bold text-white">لا توجد أصناف مطابقة للبحث</p>
-          <p className="text-sm text-[#A1A1AA] mt-1">
+        <div className="rounded-[20px] border border-line bg-white px-6 py-14 text-center">
+          <p className="text-base font-extrabold text-ink">لا توجد أصناف مطابقة للبحث</p>
+          <p className="mt-1 text-sm text-muted">
             جرّب تغيير الفلتر أو إضافة صنف جديد للقائمة.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {flatItems.map((item) => {
             const isBusy = busyItemId === item.docId;
             const categoryLabel = categoryNameById.get(item.categoryId) || '';
@@ -510,57 +521,55 @@ export function AdminItemsPage() {
             return (
               <article
                 key={item.docId}
-                className={`rounded-2xl bg-[#1B1B20] border overflow-hidden flex flex-col transition-colors ${
+                className={`flex flex-col overflow-hidden rounded-[20px] border bg-white transition-colors ${
                   item.isActive
-                    ? 'border-white/[0.07] hover:border-white/[0.14]'
-                    : 'border-amber-500/25 opacity-75'
+                    ? 'border-line hover:border-edge'
+                    : 'border-amber-300 bg-amber-50/35'
                 }`}
               >
-                {/* 4:3 Product Card Image Preview + Quick Upload */}
-                <div className="relative aspect-[4/3] w-full bg-[#15151A] border-b border-white/[0.06] overflow-hidden group">
+                {/* Product Visual Preview (Photo or live Customer DrinkThumbnail) */}
+                <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-line bg-cream">
                   {item.imageUrl ? (
                     <img
                       src={item.imageUrl}
                       alt={item.name_ar}
                       loading="lazy"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#71717A] px-4 text-center">
-                      <ImageIcon className="w-8 h-8 opacity-40" />
-                      <span className="text-xs">لا توجد صورة للبطاقة</span>
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-4 pb-8 text-center">
+                      <div className="scale-125">
+                        <DrinkThumbnail item={item} />
+                      </div>
+                      <span className="text-xs font-semibold text-muted">
+                        أيقونة المنيو الافتراضية
+                      </span>
                     </div>
                   )}
 
-                  {/* Top status badge */}
-                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-                    {!item.isActive && (
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/90 text-[#121215] text-[11px] font-bold">
-                        مخفي
-                      </span>
-                    )}
-                    {item.isCustom && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#A3E635]/90 text-[#0D1A12] text-[11px] font-bold">
-                        جديد
-                      </span>
-                    )}
-                  </div>
-
                   {/* Quick Upload / Replace / Delete Overlay */}
                   {canEditCatalog && (
-                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#121215]/95 via-[#121215]/60 to-transparent flex items-center justify-between gap-2">
+                    <div
+                      className={`absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-2.5 ${
+                        item.imageUrl
+                          ? 'bg-gradient-to-t from-ink/85 via-ink/45 to-transparent'
+                          : 'border-t border-line/70 bg-white/90'
+                      }`}
+                    >
                       <label
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[11px] px-3 py-1.5 text-xs font-bold transition-colors ${
                           isBusy
-                            ? 'bg-white/10 text-white/50 pointer-events-none'
-                            : 'bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12]'
+                            ? 'pointer-events-none bg-line text-muted'
+                            : item.imageUrl
+                              ? 'bg-white text-fresh hover:bg-ice'
+                              : 'bg-ice text-fresh hover:bg-fresh hover:text-white'
                         }`}
                       >
                         {isBusy ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         ) : (
-                          <Upload className="w-3.5 h-3.5" />
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
                         <span>{item.imageUrl ? 'تغيير الصورة' : 'رفع صورة'}</span>
                         <input
@@ -577,11 +586,11 @@ export function AdminItemsPage() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleRemoveImage(item)}
-                          className="p-1.5 rounded-lg bg-[#121215]/85 hover:bg-red-500/25 text-red-300 border border-white/10 transition-colors cursor-pointer disabled:opacity-40"
+                          className="grid h-9 w-9 place-items-center rounded-[11px] bg-white/90 text-berry transition-colors hover:bg-berry hover:text-white disabled:opacity-40"
                           title="حذف الصورة"
                           aria-label={`حذف صورة ${item.name_ar}`}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -589,40 +598,63 @@ export function AdminItemsPage() {
                 </div>
 
                 {/* Details */}
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                   <div>
-                    <p className="text-[11px] font-medium text-[#71717A]">{categoryLabel}</p>
-                    <h3 className="text-base font-bold text-white mt-0.5 leading-snug">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-muted">
+                      <span>{categoryLabel}</span>
+                      {!item.isActive && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-bold text-amber-800">مخفي</span>
+                        </>
+                      )}
+                      {item.isCustom && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-bold text-fresh">مضاف يدوياً</span>
+                        </>
+                      )}
+                    </div>
+
+                    <h3 className="mt-1 text-base font-extrabold leading-snug text-ink">
                       {item.name_ar}
                     </h3>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
                       {isMultiSizePrice(item.prices) ? (
                         <>
-                          <span className="px-2 py-1 rounded-md bg-white/[0.05] text-[#E4E4E7] font-semibold tabular-nums">
-                            وسط: {item.prices.medium} ج.م
+                          <span className="font-extrabold text-fresh">
+                            <span className="ml-1 text-xs font-semibold text-muted">وسط</span>
+                            {item.prices.medium}
+                            <span className="mr-0.5 text-xs font-semibold text-muted">ج.م</span>
                           </span>
-                          <span className="px-2 py-1 rounded-md bg-white/[0.05] text-[#E4E4E7] font-semibold tabular-nums">
-                            كبير: {item.prices.large} ج.م
+                          <span aria-hidden="true" className="text-line">
+                            |
+                          </span>
+                          <span className="font-extrabold text-fresh">
+                            <span className="ml-1 text-xs font-semibold text-muted">كبير</span>
+                            {item.prices.large}
+                            <span className="mr-0.5 text-xs font-semibold text-muted">ج.م</span>
                           </span>
                         </>
                       ) : (
-                        <span className="px-2 py-1 rounded-md bg-[#A3E635]/10 text-[#A3E635] font-bold tabular-nums">
-                          {item.prices.default} ج.م
+                        <span className="font-extrabold text-fresh">
+                          {item.prices.default}
+                          <span className="mr-1 text-xs font-semibold text-muted">ج.م</span>
                         </span>
                       )}
                     </div>
 
                     {item.options_ar && item.options_ar.length > 0 && (
-                      <p className="text-[11px] text-[#A1A1AA] mt-2 line-clamp-1">
-                        النكهات: {item.options_ar.join(' • ')}
+                      <p className="mt-2 line-clamp-1 text-xs text-muted">
+                        النكهات: {item.options_ar.join(' · ')}
                       </p>
                     )}
                   </div>
 
                   {/* Card Action Bar */}
                   {canEditCatalog && (
-                    <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
                       <button
                         type="button"
                         disabled={isBusy}
@@ -630,9 +662,9 @@ export function AdminItemsPage() {
                           setEditor(createEditorFromItem(item));
                           setEditorError(null);
                         }}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-40"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-ice px-3 text-xs font-extrabold text-fresh transition-colors hover:bg-fresh hover:text-white disabled:opacity-40"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>تعديل</span>
                       </button>
 
@@ -640,18 +672,18 @@ export function AdminItemsPage() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleToggleActive(item)}
-                        className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-[#D4D4D8] transition-colors cursor-pointer disabled:opacity-40"
+                        className="inline-flex min-h-10 items-center justify-center gap-1 rounded-[12px] border border-line bg-white px-3 text-xs font-bold text-muted transition-colors hover:border-fresh hover:text-fresh disabled:opacity-40"
                         title={item.isActive ? 'إخفاء من المنيو' : 'إظهار في المنيو'}
                       >
                         {item.isActive ? (
                           <>
-                            <EyeOff className="w-3.5 h-3.5" />
+                            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>إخفاء</span>
                           </>
                         ) : (
                           <>
-                            <Eye className="w-3.5 h-3.5 text-[#A3E635]" />
-                            <span className="text-[#A3E635]">إظهار</span>
+                            <Eye className="h-3.5 w-3.5 text-fresh" aria-hidden="true" />
+                            <span className="text-fresh">إظهار</span>
                           </>
                         )}
                       </button>
@@ -664,14 +696,14 @@ export function AdminItemsPage() {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleDeleteRecord(item)}
-                              className="py-2 px-2.5 rounded-xl bg-red-500 text-white text-xs font-bold cursor-pointer"
+                              className="min-h-10 rounded-[12px] bg-berry px-2.5 text-xs font-bold text-white"
                             >
                               تأكيد
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteDocId(null)}
-                              className="py-2 px-2 rounded-xl bg-white/[0.08] text-xs text-white cursor-pointer"
+                              className="min-h-10 rounded-[12px] border border-line bg-white px-2.5 text-xs font-bold text-muted"
                             >
                               إلغاء
                             </button>
@@ -681,8 +713,10 @@ export function AdminItemsPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => setConfirmDeleteDocId(item.docId)}
-                            className="p-2 rounded-xl bg-white/[0.04] hover:bg-red-500/15 text-[#A1A1AA] hover:text-red-300 transition-colors cursor-pointer disabled:opacity-40"
-                            title={item.isCustom ? 'حذف الصنف نهائياً' : 'استعادة الإعداد الافتراضي'}
+                            className="grid h-10 w-10 place-items-center rounded-[12px] border border-line bg-white text-muted transition-colors hover:border-berry/40 hover:bg-berry/[0.08] hover:text-berry disabled:opacity-40"
+                            title={
+                              item.isCustom ? 'حذف الصنف نهائياً' : 'استعادة الإعداد الافتراضي'
+                            }
                             aria-label={
                               item.isCustom
                                 ? `حذف ${item.name_ar}`
@@ -690,9 +724,9 @@ export function AdminItemsPage() {
                             }
                           >
                             {item.isCustom ? (
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             ) : (
-                              <RotateCcw className="w-3.5 h-3.5" />
+                              <RotateCcw className="h-4 w-4" aria-hidden="true" />
                             )}
                           </button>
                         ))}
@@ -705,50 +739,53 @@ export function AdminItemsPage() {
         </div>
       )}
 
-      {/* Add / Edit Item Modal */}
+      {/* Add / Edit Item Modal (Light Storefront Dialog Language) */}
       {editor && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label={editor.mode === 'create' ? 'إضافة صنف جديد' : 'تعديل الصنف'}
         >
-          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1B1B20] border border-white/[0.1] shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[#1B1B20] border-b border-white/[0.08]">
-              <h2 className="text-lg font-extrabold text-white">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-line bg-white text-ink shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white px-5 py-4">
+              <h2 className="text-lg font-extrabold text-ink">
                 {editor.mode === 'create' ? 'إضافة صنف جديد' : 'تعديل الصنف'}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditor(null)}
-                className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-white/[0.08] cursor-pointer"
+                className="grid h-10 w-10 place-items-center rounded-xl text-muted transition-colors hover:bg-ice hover:text-fresh"
                 aria-label="إغلاق"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitEditor} className="p-5 space-y-4">
+            <form onSubmit={handleSubmitEditor} className="space-y-4 p-5">
               {editorError && (
-                <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-3.5 py-2.5 text-xs font-medium text-red-300">
+                <div
+                  role="alert"
+                  className="rounded-xl border border-berry/25 bg-berry/[0.06] px-3.5 py-2.5 text-xs font-semibold text-berry"
+                >
                   {editorError}
                 </div>
               )}
 
               {/* Product Card Image Upload Area */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-[#D4D4D8]">
+                <label className="block text-xs font-bold text-ink">
                   صورة بطاقة المنتج (نسبة 4:3)
                 </label>
 
-                <div className="rounded-xl bg-[#121215] border border-dashed border-white/[0.14] p-3 space-y-3">
+                <div className="space-y-3 rounded-2xl border border-dashed border-edge bg-cream p-3.5">
                   {editor.imagePreview ? (
-                    <div className="relative aspect-[4/3] w-full rounded-lg overflow-hidden bg-[#18181D]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-white">
                       <img
                         src={editor.imagePreview}
                         alt="معاينة الصورة"
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                       />
                       {(canDeleteCatalog || editor.mode === 'create') && (
                         <button
@@ -765,17 +802,19 @@ export function AdminItemsPage() {
                                 : prev
                             )
                           }
-                          className="absolute top-2 left-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-red-600 text-xs font-bold text-white transition-colors cursor-pointer"
+                          className="absolute top-2 left-2 inline-flex min-h-9 items-center gap-1 rounded-lg bg-berry px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-ink"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>إزالة</span>
                         </button>
                       )}
                     </div>
                   ) : (
-                    <div className="py-6 flex flex-col items-center justify-center text-center gap-1.5 text-[#71717A]">
-                      <ImageIcon className="w-7 h-7 opacity-50" />
-                      <p className="text-xs">اختر صورة من جهازك (JPG / PNG / WebP)</p>
+                    <div className="flex flex-col items-center justify-center gap-1.5 py-5 text-center text-muted">
+                      <ImageIcon className="h-7 w-7 text-edge" aria-hidden="true" />
+                      <p className="text-xs font-medium">
+                        اختر صورة من جهازك (JPG / PNG / WebP)
+                      </p>
                     </div>
                   )}
 
@@ -791,14 +830,16 @@ export function AdminItemsPage() {
                       type="button"
                       disabled={editorCompressing}
                       onClick={() => modalFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-[12px] bg-fresh px-3.5 text-xs font-bold text-white transition-colors hover:bg-ink disabled:opacity-50"
                     >
                       {editorCompressing ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Upload className="w-3.5 h-3.5" />
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      <span>{editor.imagePreview ? 'رفع صورة بديلة' : 'اختيار صورة من الجهاز'}</span>
+                      <span>
+                        {editor.imagePreview ? 'رفع صورة بديلة' : 'اختيار صورة من الجهاز'}
+                      </span>
                     </button>
                   </div>
 
@@ -814,12 +855,12 @@ export function AdminItemsPage() {
                         )
                       }
                       placeholder="https://... (أو الصق رابط صورة مباشر)"
-                      className="flex-1 h-9 px-3 rounded-lg bg-[#1B1B20] border border-white/[0.08] text-xs text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#A3E635]/50"
+                      className="h-10 flex-1 rounded-xl border border-line bg-white px-3 text-xs text-ink placeholder:text-muted focus:border-fresh"
                     />
                     <button
                       type="button"
                       onClick={handleApplyHttpsUrl}
-                      className="h-9 px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer"
+                      className="h-10 rounded-xl bg-ice px-3.5 text-xs font-bold text-fresh transition-colors hover:bg-fresh hover:text-white"
                     >
                       تطبيق
                     </button>
@@ -829,7 +870,7 @@ export function AdminItemsPage() {
 
               {/* Item Name */}
               <div className="space-y-1.5">
-                <label htmlFor="item-name-ar" className="block text-xs font-bold text-[#D4D4D8]">
+                <label htmlFor="item-name-ar" className="block text-xs font-bold text-ink">
                   اسم الصنف (بالعربية)
                 </label>
                 <input
@@ -843,13 +884,13 @@ export function AdminItemsPage() {
                     setEditor((prev) => (prev ? { ...prev, name_ar: e.target.value } : prev))
                   }
                   placeholder="مثال: عصير مانجو فريش"
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#121215] border border-white/[0.09] text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#A3E635]/60"
+                  className="h-11 w-full rounded-[13px] border border-line bg-cream px-3.5 text-sm text-ink placeholder:text-muted focus:border-fresh focus:bg-white"
                 />
               </div>
 
               {/* Category */}
               <div className="space-y-1.5">
-                <label htmlFor="item-category" className="block text-xs font-bold text-[#D4D4D8]">
+                <label htmlFor="item-category" className="block text-xs font-bold text-ink">
                   القسم
                 </label>
                 <select
@@ -860,7 +901,7 @@ export function AdminItemsPage() {
                       prev ? { ...prev, categoryId: Number(e.target.value) } : prev
                     )
                   }
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#121215] border border-white/[0.09] text-sm text-white focus:outline-none focus:border-[#A3E635]/60"
+                  className="h-11 w-full rounded-[13px] border border-line bg-cream px-3.5 text-sm font-semibold text-ink focus:border-fresh focus:bg-white"
                 >
                   {IRAQ_FRESH_MENU.categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -872,30 +913,32 @@ export function AdminItemsPage() {
 
               {/* Pricing Mode */}
               <div className="space-y-2">
-                <span className="block text-xs font-bold text-[#D4D4D8]">نظام التسعير</span>
+                <span className="block text-xs font-bold text-ink">نظام التسعير</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
+                    aria-pressed={editor.priceType === 'default'}
                     onClick={() =>
                       setEditor((prev) => (prev ? { ...prev, priceType: 'default' } : prev))
                     }
-                    className={`py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    className={`min-h-11 rounded-[13px] border text-xs font-bold transition-colors ${
                       editor.priceType === 'default'
-                        ? 'bg-[#A3E635]/15 border-[#A3E635] text-[#A3E635]'
-                        : 'bg-[#121215] border-white/[0.08] text-[#A1A1AA]'
+                        ? 'border-fresh bg-ice text-fresh inset-ring-1 inset-ring-fresh'
+                        : 'border-line bg-white text-muted hover:border-fresh'
                     }`}
                   >
                     سعر موحد
                   </button>
                   <button
                     type="button"
+                    aria-pressed={editor.priceType === 'multi'}
                     onClick={() =>
                       setEditor((prev) => (prev ? { ...prev, priceType: 'multi' } : prev))
                     }
-                    className={`py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    className={`min-h-11 rounded-[13px] border text-xs font-bold transition-colors ${
                       editor.priceType === 'multi'
-                        ? 'bg-[#A3E635]/15 border-[#A3E635] text-[#A3E635]'
-                        : 'bg-[#121215] border-white/[0.08] text-[#A1A1AA]'
+                        ? 'border-fresh bg-ice text-fresh inset-ring-1 inset-ring-fresh'
+                        : 'border-line bg-white text-muted hover:border-fresh'
                     }`}
                   >
                     حجمان (وسط / كبير)
@@ -906,7 +949,7 @@ export function AdminItemsPage() {
                   <div className="pt-1">
                     <label
                       htmlFor="item-default-price"
-                      className="block text-xs text-[#A1A1AA] mb-1"
+                      className="mb-1 block text-xs font-semibold text-muted"
                     >
                       السعر (ج.م)
                     </label>
@@ -922,7 +965,7 @@ export function AdminItemsPage() {
                           prev ? { ...prev, defaultPrice: e.target.value } : prev
                         )
                       }
-                      className="w-full h-11 px-3.5 rounded-xl bg-[#121215] border border-white/[0.09] text-sm text-white focus:outline-none focus:border-[#A3E635]/60"
+                      className="h-11 w-full rounded-[13px] border border-line bg-cream px-3.5 text-sm font-bold text-ink tabular-nums focus:border-fresh focus:bg-white"
                     />
                   </div>
                 ) : (
@@ -930,7 +973,7 @@ export function AdminItemsPage() {
                     <div>
                       <label
                         htmlFor="item-medium-price"
-                        className="block text-xs text-[#A1A1AA] mb-1"
+                        className="mb-1 block text-xs font-semibold text-muted"
                       >
                         سعر الوسط (ج.م)
                       </label>
@@ -946,13 +989,13 @@ export function AdminItemsPage() {
                             prev ? { ...prev, mediumPrice: e.target.value } : prev
                           )
                         }
-                        className="w-full h-11 px-3.5 rounded-xl bg-[#121215] border border-white/[0.09] text-sm text-white focus:outline-none focus:border-[#A3E635]/60"
+                        className="h-11 w-full rounded-[13px] border border-line bg-cream px-3.5 text-sm font-bold text-ink tabular-nums focus:border-fresh focus:bg-white"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="item-large-price"
-                        className="block text-xs text-[#A1A1AA] mb-1"
+                        className="mb-1 block text-xs font-semibold text-muted"
                       >
                         سعر الكبير (ج.م)
                       </label>
@@ -968,7 +1011,7 @@ export function AdminItemsPage() {
                             prev ? { ...prev, largePrice: e.target.value } : prev
                           )
                         }
-                        className="w-full h-11 px-3.5 rounded-xl bg-[#121215] border border-white/[0.09] text-sm text-white focus:outline-none focus:border-[#A3E635]/60"
+                        className="h-11 w-full rounded-[13px] border border-line bg-cream px-3.5 text-sm font-bold text-ink tabular-nums focus:border-fresh focus:bg-white"
                       />
                     </div>
                   </div>
@@ -977,7 +1020,7 @@ export function AdminItemsPage() {
 
               {/* Optional Flavor Chips */}
               <div className="space-y-1.5">
-                <label htmlFor="item-options" className="block text-xs font-bold text-[#D4D4D8]">
+                <label htmlFor="item-options" className="block text-xs font-bold text-ink">
                   النكهات الاختيارية (اختياري — افصل بينها بفاصلة)
                 </label>
                 <input
@@ -990,13 +1033,13 @@ export function AdminItemsPage() {
                     )
                   }
                   placeholder="مثال: خوخ، تفاح، مانجو"
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#121215] border border-white/[0.09] text-sm text-white placeholder:text-[#71717A] focus:outline-none focus:border-[#A3E635]/60"
+                  className="h-11 w-full rounded-[13px] border border-line bg-cream px-3.5 text-sm text-ink placeholder:text-muted focus:border-fresh focus:bg-white"
                 />
               </div>
 
               {/* Active Toggle */}
-              <label className="flex items-center justify-between rounded-xl bg-[#121215] border border-white/[0.08] px-4 py-3 cursor-pointer">
-                <span className="text-xs font-bold text-white">إظهار الصنف في المنيو العام</span>
+              <label className="flex cursor-pointer items-center justify-between rounded-[13px] border border-line bg-cream px-4 py-3">
+                <span className="text-xs font-bold text-ink">إظهار الصنف في منيو العملاء</span>
                 <input
                   type="checkbox"
                   checked={editor.isActive}
@@ -1005,24 +1048,24 @@ export function AdminItemsPage() {
                       prev ? { ...prev, isActive: e.target.checked } : prev
                     )
                   }
-                  className="w-4 h-4 accent-[#A3E635]"
+                  className="h-4 w-4 accent-fresh"
                 />
               </label>
 
               {/* Footer Actions */}
-              <div className="pt-2 flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 pt-2">
                 <button
                   type="submit"
                   disabled={editorSaving || editorCompressing}
-                  className="flex-1 h-11 rounded-xl bg-[#4ADE80] hover:bg-[#3FCF72] text-[#0D1A12] text-sm font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[14px] bg-fresh text-sm font-extrabold text-white transition-colors hover:bg-ink disabled:opacity-50"
                 >
-                  {editorSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {editorSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   <span>{editor.mode === 'create' ? 'إضافة الصنف' : 'حفظ التعديلات'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditor(null)}
-                  className="h-11 px-5 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  className="min-h-12 rounded-[14px] border border-line bg-white px-5 text-sm font-bold text-muted transition-colors hover:border-fresh hover:text-fresh"
                 >
                   إلغاء
                 </button>

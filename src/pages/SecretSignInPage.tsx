@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { AlertCircle, Loader2, Lock, LogOut, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2, LogOut, ShieldCheck } from 'lucide-react';
 import { IRAQ_FRESH_MENU } from '../data/menu';
 import { useAuth } from '../context/AuthContext';
 import { ADMIN_DASHBOARD_PATH } from '../utils/catalog';
@@ -24,107 +24,125 @@ export function SecretSignInPage() {
   };
 
   return (
-    <div
-      dir="rtl"
-      className="flex min-h-screen flex-col items-center justify-center bg-[#121215] px-4 py-10 text-[#F4F3EF]"
-    >
-      <main
-        data-testid="secret-signin-card"
-        className="w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#1B1B20] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.55)] sm:p-8"
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#A3E635]/30 bg-[#A3E635]/12 text-[#A3E635]">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-[#F4F3EF]">
-              بوابة إدارة {IRAQ_FRESH_MENU.brand.name_ar}
-            </h1>
-            <p dir="ltr" className="font-latin text-xs font-medium text-zinc-400">
-              {IRAQ_FRESH_MENU.brand.name_en} · Restricted Access
-            </p>
-          </div>
+    <div dir="rtl" className="storefront flex min-h-screen flex-col bg-cream text-ink">
+      {/* Matching Storefront Top Strip */}
+      <header className="relative bg-fresh text-cream">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[calc(9px+env(safe-area-inset-top))] bg-cream"
+        >
+          <div className="absolute top-[calc(100%-1px)] h-[22px] w-full bg-[url('/milk-edge.svg')] bg-center" />
         </div>
-
-        <p className="mt-5 text-sm leading-relaxed text-zinc-400">
-          هذه الصفحة مخصصة لمسؤولي المتجر فقط لإدارة الأصناف وتحديث الأسعار ورفع صور بطاقات المشروبات.
-        </p>
-
-        {!authReady || checkingAdmin ? (
-          <div className="mt-6 flex items-center justify-center gap-2.5 rounded-2xl border border-white/[0.08] bg-[#121215] py-5 text-sm text-zinc-300">
-            <Loader2 className="h-4 w-4 animate-spin text-[#A3E635]" aria-hidden="true" />
-            <span>جارٍ التحقق من حالة الجلسة...</span>
-          </div>
-        ) : user && !isAdmin ? (
-          <div
-            role="alert"
-            className="mt-6 space-y-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4"
-          >
-            <div className="flex items-start gap-2.5 text-rose-200">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" aria-hidden="true" />
-              <div className="text-xs leading-relaxed">
-                <p className="font-bold text-rose-100">هذا الحساب لا يملك صلاحية الإدارة</p>
-                <p className="mt-1 text-rose-200/85">
-                  تم تسجيل الدخول بـ{' '}
-                  <span dir="ltr" className="font-latin font-semibold">
-                    {user.email}
-                  </span>
-                  . يرجى استخدام حساب المسؤول المعتمد.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={signOutUser}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#121215] px-4 text-xs font-bold text-zinc-200 transition-colors hover:border-white/[0.25] hover:text-white cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>تسجيل الخروج والتبديل لحساب آخر</span>
-            </button>
-          </div>
-        ) : (
-          <div className="mt-6 space-y-4">
-            {authError && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-                <span>{authError}</span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={signingIn}
-              className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#A3E635] px-4 text-sm font-extrabold text-[#121215] transition-colors hover:bg-[#BEF264] disabled:opacity-60 cursor-pointer"
-            >
-              {signingIn ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>جارٍ فتح نافذة تسجيل الدخول...</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>تسجيل الدخول بحساب Google للمسؤول</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
-        <div className="mt-6 border-t border-white/[0.08] pt-4 text-center">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-[calc(34px+env(safe-area-inset-top))] pb-4 sm:px-6 md:pt-10 md:pb-5">
+          <img
+            src="/iraq-fresh.svg"
+            width="166"
+            height="34"
+            alt={IRAQ_FRESH_MENU.brand.name_ar}
+            className="w-[136px] sm:w-[160px]"
+          />
           <Link
             to="/"
-            className="text-xs font-semibold text-zinc-400 transition-colors hover:text-[#A3E635]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-[13px] bg-white/14 px-3.5 text-xs font-bold text-white transition-colors hover:bg-white/24"
           >
-            العودة إلى المنيو العام
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <span>العودة للمنيو</span>
           </Link>
         </div>
-      </main>
+      </header>
+
+      <div className="flex flex-1 items-center justify-center px-4 py-10">
+        <main
+          data-testid="secret-signin-card"
+          className="w-full max-w-md rounded-[22px] border border-line bg-white p-6 sm:p-8"
+        >
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-fresh">بوابة إدارة المنيو</p>
+            <h1 className="text-2xl font-extrabold text-ink">
+              تسجيل دخول المسؤولين
+            </h1>
+            <p className="text-sm leading-relaxed text-muted">
+              هذه الصفحة مخصصة لمالكي ومسؤولي {IRAQ_FRESH_MENU.brand.name_ar} لتحديث الأسعار،
+              رفع صور المشروبات، وإدارة صلاحيات الفريق.
+            </p>
+          </div>
+
+          {!authReady || checkingAdmin ? (
+            <div className="mt-6 flex items-center justify-center gap-2.5 rounded-2xl border border-line bg-cream py-5 text-sm font-semibold text-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-fresh" aria-hidden="true" />
+              <span>جارٍ التحقق من حالة الجلسة...</span>
+            </div>
+          ) : user && !isAdmin ? (
+            <div
+              role="alert"
+              className="mt-6 space-y-4 rounded-2xl border border-berry/25 bg-berry/[0.06] p-4"
+            >
+              <div className="flex items-start gap-2.5 text-berry">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <div className="text-xs leading-relaxed">
+                  <p className="font-bold">هذا الحساب لا يملك صلاحية الإدارة</p>
+                  <p className="mt-1 text-ink">
+                    تم تسجيل الدخول بـ{' '}
+                    <span dir="ltr" className="font-latin font-bold text-fresh">
+                      {user.email}
+                    </span>
+                    . يرجى استخدام حساب مسؤول معتمد أو التواصل مع المالك لإضافتك.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={signOutUser}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[13px] border border-line bg-white px-4 text-xs font-bold text-ink transition-colors hover:border-fresh hover:text-fresh"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>تسجيل الخروج والتبديل لحساب آخر</span>
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-4">
+              {authError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-berry/25 bg-berry/[0.06] p-3 text-xs font-medium text-berry"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={signingIn}
+                className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-[14px] bg-fresh px-4 text-sm font-extrabold text-white transition-colors hover:bg-ink disabled:opacity-60"
+              >
+                {signingIn ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>جارٍ فتح نافذة تسجيل الدخول...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    <span>تسجيل الدخول بحساب Google للمسؤول</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          <div className="mt-6 border-t border-line pt-4 text-center">
+            <Link
+              to="/"
+              className="text-xs font-bold text-fresh transition-colors hover:text-ink"
+            >
+              العودة إلى منيو العملاء
+            </Link>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

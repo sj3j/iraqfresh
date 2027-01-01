@@ -37,18 +37,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div
           dir="rtl"
-          className="flex min-h-screen items-center justify-center bg-[#121215] p-6 text-[#F4F3EF]"
+          className="storefront flex min-h-screen items-center justify-center bg-cream p-6 text-ink"
         >
-          <div className="w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#1B1B20] p-6 text-center">
-            <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
-            <h1 className="mt-4 text-lg font-extrabold">حدث خطأ غير متوقع</h1>
-            <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-white p-6 text-center">
+            <AlertTriangle className="mx-auto h-10 w-10 text-berry" aria-hidden="true" />
+            <h1 className="mt-4 text-lg font-extrabold text-ink">حدث خطأ غير متوقع</h1>
+            <p className="mt-2 text-xs leading-relaxed text-muted">
               يرجى إعادة تحميل الصفحة للمتابعة.
             </p>
             <button
               type="button"
               onClick={this.handleReload}
-              className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#A3E635] px-5 py-2 text-xs font-extrabold text-[#121215] transition-colors hover:bg-[#BEF264] cursor-pointer"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-[13px] bg-fresh px-5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-ink"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>إعادة التحميل</span>
