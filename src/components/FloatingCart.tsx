@@ -106,11 +106,18 @@ export function FloatingCart({
               opacity: 0,
               transition: { duration: 0.16, ease: 'easeIn' },
             }}
-            transition={{
-              type: 'spring',
-              stiffness: 420,
-              damping: 22,
-            }}
+            transition={
+              isBouncing
+                ? {
+                    scale: { type: 'tween', duration: 0.32, ease: 'easeInOut' },
+                    opacity: { duration: 0.2 },
+                  }
+                : {
+                    type: 'spring',
+                    stiffness: 420,
+                    damping: 22,
+                  }
+            }
             className="fixed bottom-6 left-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#A3E635] text-[#121215] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-white/20 transition-colors hover:bg-[#BEF264] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] cursor-pointer"
           >
             <ShoppingBag className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />

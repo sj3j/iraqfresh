@@ -1,19 +1,12 @@
-import { Layers, Search, Truck, X } from 'lucide-react';
+import { Search, Truck, X } from 'lucide-react';
 import { IRAQ_FRESH_MENU } from '../data/menu';
 
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  totalVisibleItems: number;
-  onOpenStudio: () => void;
 }
 
-export function Header({
-  searchQuery,
-  onSearchChange,
-  totalVisibleItems,
-  onOpenStudio,
-}: HeaderProps) {
+export function Header({ searchQuery, onSearchChange }: HeaderProps) {
   return (
     <header className="border-b border-white/[0.08] bg-[#121215]">
       <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
@@ -31,27 +24,16 @@ export function Header({
             </span>
           </div>
 
-          {/* Delivery info & Layered Studio button */}
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 text-xs text-zinc-400 sm:flex">
-              <Truck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
-              <span>{IRAQ_FRESH_MENU.delivery.text}</span>
-              <span aria-hidden="true" className="text-zinc-600">
-                ·
-              </span>
-              <span dir="ltr" className="font-latin tabular-nums text-zinc-300">
-                {IRAQ_FRESH_MENU.delivery.whatsapp}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={onOpenStudio}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.1] bg-[#1B1B20] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-[#A3E635]/40 hover:text-[#A3E635] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Layers className="h-4 w-4 text-[#A3E635]" aria-hidden="true" />
-              <span>استوديو التصميم</span>
-            </button>
+          {/* Delivery info */}
+          <div className="hidden items-center gap-2 text-xs text-zinc-400 sm:flex">
+            <Truck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+            <span>{IRAQ_FRESH_MENU.delivery.text}</span>
+            <span aria-hidden="true" className="text-zinc-600">
+              ·
+            </span>
+            <span dir="ltr" className="font-latin tabular-nums text-zinc-300">
+              {IRAQ_FRESH_MENU.delivery.whatsapp}
+            </span>
           </div>
         </div>
 
@@ -95,10 +77,6 @@ export function Header({
               </button>
             )}
           </div>
-
-          <p className="hidden text-xs text-zinc-400 tabular-nums sm:block">
-            {totalVisibleItems} مشروب متاح من أصل {IRAQ_FRESH_MENU.counts.items}
-          </p>
         </div>
       </div>
     </header>

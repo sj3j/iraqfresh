@@ -14,7 +14,6 @@ import { CategoryBar } from '../components/CategoryBar';
 import { ProductCard } from '../components/ProductCard';
 import { FloatingCart, type FlyingOrb } from '../components/FloatingCart';
 import { CartModal } from '../components/CartModal';
-import { LayeredStudioModal } from '../components/LayeredStudioModal';
 
 const CART_STORAGE_KEY = 'iraq_fresh_cart_v1';
 
@@ -35,7 +34,6 @@ export function MenuPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [flyingOrbs, setFlyingOrbs] = useState<FlyingOrb[]>([]);
   const [bounceSignal, setBounceSignal] = useState(0);
 
@@ -59,11 +57,6 @@ export function MenuPage() {
   const totalCatalogItems = useMemo(
     () => publicCategories.reduce((sum, cat) => sum + cat.items.length, 0),
     [publicCategories]
-  );
-
-  const totalVisibleItems = useMemo(
-    () => filteredCategories.reduce((sum, cat) => sum + cat.items.length, 0),
-    [filteredCategories]
   );
 
   const { totalItems } = useMemo(() => getCartTotals(cart), [cart]);
@@ -124,12 +117,7 @@ export function MenuPage() {
 
   return (
     <div dir="rtl" className="min-h-screen bg-[#121215] text-[#F4F3EF]">
-      <Header
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        totalVisibleItems={totalVisibleItems}
-        onOpenStudio={() => setIsStudioOpen(true)}
-      />
+      <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
       <CategoryBar
         categories={publicCategories}
@@ -236,11 +224,6 @@ export function MenuPage() {
         onClose={() => setIsCartOpen(false)}
         onUpdateQuantity={handleUpdateQuantity}
         onClearCart={handleClearCart}
-      />
-
-      <LayeredStudioModal
-        isOpen={isStudioOpen}
-        onClose={() => setIsStudioOpen(false)}
       />
     </div>
   );
