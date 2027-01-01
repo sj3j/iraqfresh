@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { IRAQ_FRESH_MENU, isMultiSizePrice } from '../data/menu';
+import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import {
   isSafeProductImageUrl,
@@ -100,6 +101,7 @@ function createEditorFromItem(item: ManagedMenuItem): EditorState {
 }
 
 export function AdminItemsPage() {
+  const { canEditCatalog, canDeleteCatalog } = useAuth();
   const {
     adminCategories,
     loading,
@@ -130,14 +132,16 @@ export function AdminItemsPage() {
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
-      const catId = Number(searchParams.get('category')) || 1;
-      setEditor(createEmptyEditor(catId));
-      setEditorError(null);
+      if (canEditCatalog) {
+        const catId = Number(searchParams.get('category')) || 1;
+        setEditor(createEmptyEditor(catId));
+        setEditorError(null);
+      }
       const next = new URLSearchParams(searchParams);
       next.delete('new');
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }, [canEditCatalog, searchParams, setSearchParams]);
 
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -357,18 +361,29 @@ export function AdminItemsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setEditor(createEmptyEditor(selectedCategory || 1));
-            setEditorError(null);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-sm font-bold transition-colors cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>إضافة صنف جديد</span>
-        </button>
+        {canEditCatalog && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditor(createEmptyEditor(selectedCategory || 1));
+              setEditorError(null);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-sm font-bold transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>إضافة صنف جديد</span>
+          </button>
+        )}
       </div>
+
+      {!canEditCatalog && (
+        <div
+          role="note"
+          className="rounded-xl bg-zinc-500/10 border border-white/[0.1] px-4 py-3 text-xs font-medium text-zinc-300"
+        >
+          حسابك بدور <strong>مشاهد (Viewer)</strong> — يمكنك استعراض الأصناف والأسعار والصور بحرية دون صلاحية التعديل أو الحذف.
+        </div>
+      )}
 
       {/* Inline Feedback Toast */}
       {feedback && (
@@ -533,42 +548,44 @@ export function AdminItemsPage() {
                   </div>
 
                   {/* Quick Upload / Replace / Delete Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#121215]/95 via-[#121215]/60 to-transparent flex items-center justify-between gap-2">
-                    <label
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        isBusy
-                          ? 'bg-white/10 text-white/50 pointer-events-none'
-                          : 'bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12]'
-                      }`}
-                    >
-                      {isBusy ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="w-3.5 h-3.5" />
-                      )}
-                      <span>{item.imageUrl ? 'تغيير الصورة' : 'رفع صورة'}</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        disabled={isBusy}
-                        onChange={(e) => handleQuickImageUpload(item, e)}
-                      />
-                    </label>
-
-                    {item.imageUrl && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleRemoveImage(item)}
-                        className="p-1.5 rounded-lg bg-[#121215]/85 hover:bg-red-500/25 text-red-300 border border-white/10 transition-colors cursor-pointer disabled:opacity-40"
-                        title="حذف الصورة"
-                        aria-label={`حذف صورة ${item.name_ar}`}
+                  {canEditCatalog && (
+                    <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#121215]/95 via-[#121215]/60 to-transparent flex items-center justify-between gap-2">
+                      <label
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          isBusy
+                            ? 'bg-white/10 text-white/50 pointer-events-none'
+                            : 'bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12]'
+                        }`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
+                        {isBusy ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>{item.imageUrl ? 'تغيير الصورة' : 'رفع صورة'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={isBusy}
+                          onChange={(e) => handleQuickImageUpload(item, e)}
+                        />
+                      </label>
+
+                      {item.imageUrl && canDeleteCatalog && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleRemoveImage(item)}
+                          className="p-1.5 rounded-lg bg-[#121215]/85 hover:bg-red-500/25 text-red-300 border border-white/10 transition-colors cursor-pointer disabled:opacity-40"
+                          title="حذف الصورة"
+                          aria-label={`حذف صورة ${item.name_ar}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Details */}
@@ -604,80 +621,83 @@ export function AdminItemsPage() {
                   </div>
 
                   {/* Card Action Bar */}
-                  <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => {
-                        setEditor(createEditorFromItem(item));
-                        setEditorError(null);
-                      }}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-40"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>تعديل</span>
-                    </button>
+                  {canEditCatalog && (
+                    <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setEditor(createEditorFromItem(item));
+                          setEditorError(null);
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-40"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>تعديل</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleToggleActive(item)}
-                      className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-[#D4D4D8] transition-colors cursor-pointer disabled:opacity-40"
-                      title={item.isActive ? 'إخفاء من المنيو' : 'إظهار في المنيو'}
-                    >
-                      {item.isActive ? (
-                        <>
-                          <EyeOff className="w-3.5 h-3.5" />
-                          <span>إخفاء</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="w-3.5 h-3.5 text-[#A3E635]" />
-                          <span className="text-[#A3E635]">إظهار</span>
-                        </>
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleToggleActive(item)}
+                        className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-[#D4D4D8] transition-colors cursor-pointer disabled:opacity-40"
+                        title={item.isActive ? 'إخفاء من المنيو' : 'إظهار في المنيو'}
+                      >
+                        {item.isActive ? (
+                          <>
+                            <EyeOff className="w-3.5 h-3.5" />
+                            <span>إخفاء</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="w-3.5 h-3.5 text-[#A3E635]" />
+                            <span className="text-[#A3E635]">إظهار</span>
+                          </>
+                        )}
+                      </button>
 
-                    {(item.isCustom || item.hasCloudOverride) &&
-                      (confirmingDelete ? (
-                        <div className="flex items-center gap-1">
+                      {canDeleteCatalog &&
+                        (item.isCustom || item.hasCloudOverride) &&
+                        (confirmingDelete ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleDeleteRecord(item)}
+                              className="py-2 px-2.5 rounded-xl bg-red-500 text-white text-xs font-bold cursor-pointer"
+                            >
+                              تأكيد
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteDocId(null)}
+                              className="py-2 px-2 rounded-xl bg-white/[0.08] text-xs text-white cursor-pointer"
+                            >
+                              إلغاء
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => handleDeleteRecord(item)}
-                            className="py-2 px-2.5 rounded-xl bg-red-500 text-white text-xs font-bold cursor-pointer"
+                            onClick={() => setConfirmDeleteDocId(item.docId)}
+                            className="p-2 rounded-xl bg-white/[0.04] hover:bg-red-500/15 text-[#A1A1AA] hover:text-red-300 transition-colors cursor-pointer disabled:opacity-40"
+                            title={item.isCustom ? 'حذف الصنف نهائياً' : 'استعادة الإعداد الافتراضي'}
+                            aria-label={
+                              item.isCustom
+                                ? `حذف ${item.name_ar}`
+                                : `استعادة الإعداد الافتراضي لـ ${item.name_ar}`
+                            }
                           >
-                            تأكيد
+                            {item.isCustom ? (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            ) : (
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            )}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteDocId(null)}
-                            className="py-2 px-2 rounded-xl bg-white/[0.08] text-xs text-white cursor-pointer"
-                          >
-                            إلغاء
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => setConfirmDeleteDocId(item.docId)}
-                          className="p-2 rounded-xl bg-white/[0.04] hover:bg-red-500/15 text-[#A1A1AA] hover:text-red-300 transition-colors cursor-pointer disabled:opacity-40"
-                          title={item.isCustom ? 'حذف الصنف نهائياً' : 'استعادة الإعداد الافتراضي'}
-                          aria-label={
-                            item.isCustom
-                              ? `حذف ${item.name_ar}`
-                              : `استعادة الإعداد الافتراضي لـ ${item.name_ar}`
-                          }
-                        >
-                          {item.isCustom ? (
-                            <Trash2 className="w-3.5 h-3.5" />
-                          ) : (
-                            <RotateCcw className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      ))}
-                  </div>
+                        ))}
+                    </div>
+                  )}
                 </div>
               </article>
             );
@@ -730,25 +750,27 @@ export function AdminItemsPage() {
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditor((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  imagePreview: null,
-                                  imageChanged: true,
-                                  imageUrlInput: '',
-                                }
-                              : prev
-                          )
-                        }
-                        className="absolute top-2 left-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-red-600 text-xs font-bold text-white transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>إزالة</span>
-                      </button>
+                      {(canDeleteCatalog || editor.mode === 'create') && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditor((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    imagePreview: null,
+                                    imageChanged: true,
+                                    imageUrlInput: '',
+                                  }
+                                : prev
+                            )
+                          }
+                          className="absolute top-2 left-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-red-600 text-xs font-bold text-white transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>إزالة</span>
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="py-6 flex flex-col items-center justify-center text-center gap-1.5 text-[#71717A]">

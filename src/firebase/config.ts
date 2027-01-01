@@ -9,7 +9,12 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'hejydbu@gmail.com';
+export const BOOTSTRAPPED_OWNER_EMAILS = [
+  'almdrydyl335@gmail.com',
+  'hejydbu@gmail.com',
+] as const;
+
+export const BOOTSTRAPPED_ADMIN_EMAIL = BOOTSTRAPPED_OWNER_EMAILS[0];
 
 export enum OperationType {
   CREATE = 'create',

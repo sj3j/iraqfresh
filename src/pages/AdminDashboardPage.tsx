@@ -10,8 +10,11 @@ import {
   Plus,
   RefreshCw,
   Tag,
+  Users,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
+import { ADMIN_TEAM_PATH } from '../utils/adminRoles';
 import {
   ADMIN_ITEMS_PATH,
   computeDashboardStats,
@@ -19,6 +22,7 @@ import {
 } from '../utils/catalog';
 
 export function AdminDashboardPage() {
+  const { isOwner, canEditCatalog } = useAuth();
   const { adminCategories, loading, syncError, refreshCatalog } = useCatalog();
   const [refreshing, setRefreshing] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
@@ -74,13 +78,15 @@ export function AdminDashboardPage() {
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             <span>تحديث</span>
           </button>
-          <Link
-            to={`${ADMIN_ITEMS_PATH}?new=1`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-sm font-bold transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>إضافة صنف جديد</span>
-          </Link>
+          {canEditCatalog && (
+            <Link
+              to={`${ADMIN_ITEMS_PATH}?new=1`}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#A3E635] hover:bg-[#91D125] text-[#0D1A12] text-sm font-bold transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إضافة صنف جديد</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -211,26 +217,40 @@ export function AdminDashboardPage() {
           <div className="rounded-2xl bg-[#1B1B20] border border-white/[0.07] p-5 space-y-4">
             <h2 className="text-base font-bold text-white">إجراءات سريعة</h2>
             <div className="space-y-2.5">
+              {isOwner && (
+                <Link
+                  to={ADMIN_TEAM_PATH}
+                  className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#A3E635]/10 hover:bg-[#A3E635]/15 border border-[#A3E635]/25 text-sm font-semibold text-white transition-colors"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Users className="w-4 h-4 text-[#A3E635]" />
+                    إدارة المسؤولين والأدوار
+                  </span>
+                  <ArrowLeft className="w-4 h-4 text-[#A3E635]" />
+                </Link>
+              )}
               <Link
                 to={ADMIN_ITEMS_PATH}
                 className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-sm font-semibold text-white transition-colors"
               >
                 <span className="flex items-center gap-2.5">
                   <ImageIcon className="w-4 h-4 text-[#A3E635]" />
-                  رفع صور بطاقات المنتجات
+                  {canEditCatalog ? 'رفع صور بطاقات المنتجات' : 'استعراض أصناف المنيو'}
                 </span>
                 <ArrowLeft className="w-4 h-4 text-[#71717A]" />
               </Link>
-              <Link
-                to={`${ADMIN_ITEMS_PATH}?new=1`}
-                className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-sm font-semibold text-white transition-colors"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Plus className="w-4 h-4 text-[#A3E635]" />
-                  إضافة مشروب أو سعر جديد
-                </span>
-                <ArrowLeft className="w-4 h-4 text-[#71717A]" />
-              </Link>
+              {canEditCatalog && (
+                <Link
+                  to={`${ADMIN_ITEMS_PATH}?new=1`}
+                  className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-sm font-semibold text-white transition-colors"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Plus className="w-4 h-4 text-[#A3E635]" />
+                    إضافة مشروب أو سعر جديد
+                  </span>
+                  <ArrowLeft className="w-4 h-4 text-[#71717A]" />
+                </Link>
+              )}
             </div>
           </div>
 

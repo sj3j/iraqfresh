@@ -10,8 +10,10 @@ import { AuthProvider } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminItemsPage } from './pages/AdminItemsPage';
+import { AdminTeamPage } from './pages/AdminTeamPage';
 import { MenuPage } from './pages/MenuPage';
 import { SecretSignInPage } from './pages/SecretSignInPage';
+import { ADMIN_TEAM_PATH } from './utils/adminRoles';
 import {
   ADMIN_DASHBOARD_PATH,
   ADMIN_ITEMS_PATH,
@@ -40,6 +42,14 @@ export default function App() {
                 element={
                   <AdminLayout>
                     <AdminItemsPage />
+                  </AdminLayout>
+                }
+              />
+              <Route
+                path={ADMIN_TEAM_PATH}
+                element={
+                  <AdminLayout>
+                    <AdminTeamPage />
                   </AdminLayout>
                 }
               />

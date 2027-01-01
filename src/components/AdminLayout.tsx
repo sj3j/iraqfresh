@@ -7,8 +7,10 @@ import {
   LogOut,
   Package,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ADMIN_TEAM_PATH, ROLE_DEFINITIONS } from '../utils/adminRoles';
 import { ADMIN_DASHBOARD_PATH, ADMIN_ITEMS_PATH } from '../utils/catalog';
 
 interface AdminLayoutProps {
@@ -16,7 +18,7 @@ interface AdminLayoutProps {
 }
 
 export function AdminLayout({ children }: AdminLayoutProps) {
-  const { user, authReady, isAdmin, checkingAdmin, signOutUser } = useAuth();
+  const { user, authReady, isAdmin, role, isOwner, checkingAdmin, signOutUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -32,7 +34,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     );
   }
 
-  if (!user || !isAdmin) {
+  if (!user || !isAdmin || !role) {
     return <Navigate to="/" replace />;
   }
 
@@ -40,6 +42,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     await signOutUser();
     navigate('/', { replace: true });
   };
+
+  const roleDef = ROLE_DEFINITIONS[role];
 
   const navItems = [
     {
@@ -54,6 +58,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       icon: Package,
       active: location.pathname === ADMIN_ITEMS_PATH,
     },
+    ...(isOwner
+      ? [
+          {
+            to: ADMIN_TEAM_PATH,
+            label: 'المسؤولون',
+            icon: Users,
+            active: location.pathname === ADMIN_TEAM_PATH,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -100,10 +114,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </nav>
 
           {/* Zone 3: Admin Identity & Sign Out */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span
+              className={`hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold ${roleDef.badgeClass}`}
+            >
+              {roleDef.label_ar}
+            </span>
             <div className="hidden lg:block text-left" dir="ltr">
               <p className="text-xs font-medium text-white truncate max-w-[180px]">
-                {user.displayName || 'Admin'}
+                {user.displayName || roleDef.label_en}
               </p>
               <p className="text-[11px] text-[#71717A] truncate max-w-[180px]">
                 {user.email}

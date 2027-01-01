@@ -25,29 +25,86 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() >= 5 &&
+        request.auth.token.email.size() <= 100;
     }
 
-    function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'hejydbu@gmail.com';
+    function emailToAdminDocId(email) {
+      return email.lower().replace('@', '__at__').replace('\\.', '__dot__').replace('[^a-z0-9_\\-]', '_');
     }
 
-    function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'hejydbu@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+    function isBootstrappedOwnerEmail(email) {
+      return email.lower() == 'almdrydyl335@gmail.com' ||
+        email.lower() == 'hejydbu@gmail.com';
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser() && isBootstrappedOwnerEmail(request.auth.token.email);
+    }
+
+    function callerAdminPath() {
+      return /databases/$(database)/documents/admins/$(emailToAdminDocId(request.auth.token.email));
+    }
+
+    function hasActiveAdminRecord() {
+      return isVerifiedUser() &&
+        exists(callerAdminPath()) &&
+        get(callerAdminPath()).data.email == request.auth.token.email.lower() &&
+        get(callerAdminPath()).data.isActive == true;
+    }
+
+    function isOwner() {
+      return isBootstrappedOwner() || (
+        hasActiveAdminRecord() &&
+        get(callerAdminPath()).data.role == 'owner'
+      );
+    }
+
+    function canEditCatalog() {
+      return isBootstrappedOwner() || (
+        hasActiveAdminRecord() &&
+        get(callerAdminPath()).data.role in ['owner', 'manager', 'editor']
+      );
+    }
+
+    function canDeleteCatalog() {
+      return isBootstrappedOwner() || (
+        hasActiveAdminRecord() &&
+        get(callerAdminPath()).data.role in ['owner', 'manager']
       );
     }
 
     // Validation helper: AdminUser
     function isValidAdminUser(data, docId) {
-      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
-        isValidId(data.uid) &&
-        data.uid == docId &&
-        data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
-        data.role == 'admin' &&
-        data.createdAt is timestamp;
+      return data.keys().hasAll([
+          'adminId', 'email', 'displayName', 'role',
+          'isActive', 'addedBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'adminId', 'email', 'displayName', 'role',
+          'isActive', 'addedBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.adminId) &&
+        data.adminId.size() >= 5 &&
+        data.adminId == docId &&
+        data.email is string &&
+        data.email.size() >= 5 &&
+        data.email.size() <= 100 &&
+        data.email == data.email.lower() &&
+        data.email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$') &&
+        data.adminId == emailToAdminDocId(data.email) &&
+        data.displayName is string &&
+        data.displayName.size() <= 60 &&
+        data.role in ['owner', 'manager', 'editor', 'viewer'] &&
+        data.isActive is bool &&
+        isValidId(data.addedBy) &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
     }
 
     // Validation helper: MenuItemDoc
@@ -92,21 +149,39 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    // Collection: /admins/{adminId} (PII/Role isolated)
+    // Collection: /admins/{adminId} (PII/Role isolated; Owners manage roles)
     match /admins/{adminId} {
       allow get: if isVerifiedUser() && isValidId(adminId) && (
-        request.auth.uid == adminId || isBootstrappedAdmin()
+        adminId == emailToAdminDocId(request.auth.token.email) || isOwner()
       );
-      allow list: if isBootstrappedAdmin();
+      allow list: if isVerifiedUser() && request.query.limit <= 100 && isOwner();
       allow create: if isVerifiedUser() && isValidId(adminId) &&
         isValidAdminUser(incoming(), adminId) &&
+        incoming().addedBy == request.auth.uid &&
         incoming().createdAt == request.time &&
-        isBootstrappedAdmin();
-      allow update: if false;
-      allow delete: if isVerifiedUser() && isValidId(adminId) && isBootstrappedAdmin();
+        incoming().updatedAt == request.time &&
+        !isBootstrappedOwnerEmail(incoming().email) &&
+        isOwner();
+      allow update: if isVerifiedUser() && isValidId(adminId) &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().adminId == existing().adminId &&
+        incoming().email == existing().email &&
+        incoming().addedBy == existing().addedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        !isBootstrappedOwnerEmail(existing().email) &&
+        adminId != emailToAdminDocId(request.auth.token.email) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'isActive', 'updatedBy', 'updatedAt'
+        ]) &&
+        isOwner();
+      allow delete: if isVerifiedUser() && isValidId(adminId) &&
+        !isBootstrappedOwnerEmail(existing().email) &&
+        adminId != emailToAdminDocId(request.auth.token.email) &&
+        isOwner();
     }
 
-    // Collection: /menu_items/{itemId} (Public non-PII menu catalog; Admin-only writes)
+    // Collection: /menu_items/{itemId} (Public non-PII menu catalog; RBAC writes)
     match /menu_items/{itemId} {
       allow get: if isValidId(itemId);
       allow list: if request.query.limit <= 200;
@@ -114,7 +189,7 @@ service cloud.firestore {
         isValidMenuItem(incoming()) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        canEditCatalog();
       allow update: if isVerifiedUser() && isValidId(itemId) &&
         isValidMenuItem(incoming()) &&
         incoming().numericId == existing().numericId &&
@@ -125,25 +200,25 @@ service cloud.firestore {
           'defaultPrice', 'mediumPrice', 'largePrice',
           'options_ar', 'isActive', 'hasImage', 'updatedBy', 'updatedAt'
         ]) &&
-        isAdmin();
-      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+        canEditCatalog();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && canDeleteCatalog();
     }
 
-    // Collection: /product_media/{itemId} (Public non-PII product card photos; Admin-only writes)
+    // Collection: /product_media/{itemId} (Public non-PII product card photos; RBAC writes)
     match /product_media/{itemId} {
       allow get: if isValidId(itemId);
       allow list: if request.query.limit <= 200;
       allow create: if isVerifiedUser() && isValidId(itemId) &&
         isValidProductMedia(incoming(), itemId) &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        canEditCatalog();
       allow update: if isVerifiedUser() && isValidId(itemId) &&
         isValidProductMedia(incoming(), itemId) &&
         incoming().itemId == existing().itemId &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'updatedBy', 'updatedAt']) &&
-        isAdmin();
-      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+        canEditCatalog();
+      allow delete: if isVerifiedUser() && isValidId(itemId) && canDeleteCatalog();
     }
   }
 }

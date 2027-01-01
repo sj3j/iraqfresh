@@ -2,35 +2,75 @@
   "entities": {
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Authorized administrator record granting write access to the Iraq Fresh menu catalog and product images.",
+      "description": "Role-based administrator allowlist record keyed by normalized email ID, managed exclusively by Owners.",
       "type": "object",
       "properties": {
-        "uid": {
+        "adminId": {
           "type": "string",
-          "minLength": 1,
+          "minLength": 5,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Firebase Auth UID of the administrator."
+          "description": "Deterministic normalized document ID derived from the lowercase email address."
         },
         "email": {
           "type": "string",
           "format": "email",
           "minLength": 5,
-          "maxLength": 200,
-          "description": "Verified administrator email address."
+          "maxLength": 100,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$",
+          "description": "Normalized lowercase Google account email address of the administrator."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional display name or label for the administrator."
         },
         "role": {
           "type": "string",
-          "enum": ["admin"],
-          "description": "Fixed admin role."
+          "enum": ["owner", "manager", "editor", "viewer"],
+          "description": "Assigned RBAC role controlling portal permissions."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this administrator account currently has active portal access."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Owner who added this administrator."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Owner who last created or updated this record."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp when admin access was granted."
+          "description": "Server timestamp when administrator access was granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when administrator record was last updated."
         }
       },
-      "required": ["uid", "email", "role", "createdAt"]
+      "required": [
+        "adminId",
+        "email",
+        "displayName",
+        "role",
+        "isActive",
+        "addedBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "MenuItemDoc": {
       "title": "MenuItemDoc",
@@ -151,15 +191,15 @@
   "firestore": {
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Private admin allowlist documents; only readable by self or bootstrapped admin."
+      "description": "Private RBAC admin allowlist keyed by normalized email ID; self-readable on get, fully managed exclusively by Owners."
     },
     "/menu_items/{itemId}": {
       "schema": { "$ref": "#/entities/MenuItemDoc" },
-      "description": "Publicly readable catalog items managed exclusively by authenticated admins."
+      "description": "Publicly readable catalog items; created/updated by Owner, Manager, or Editor; deleted by Owner or Manager."
     },
     "/product_media/{itemId}": {
       "schema": { "$ref": "#/entities/ProductMediaDoc" },
-      "description": "Publicly readable product card images managed exclusively by authenticated admins."
+      "description": "Publicly readable product card images; created/updated by Owner, Manager, or Editor; deleted by Owner or Manager."
     }
   }
 }

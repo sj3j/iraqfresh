@@ -14,17 +14,27 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
+import { auth, db, googleProvider } from '../firebase/config';
 import {
-  auth,
-  BOOTSTRAPPED_ADMIN_EMAIL,
-  db,
-  googleProvider,
-} from '../firebase/config';
+  canDeleteCatalogRole,
+  canEditCatalogRole,
+  canManageAdmins,
+  emailToAdminDocId,
+  isAdminRole,
+  isBootstrappedOwnerEmail,
+  normalizeEmail,
+  type AdminRole,
+} from '../utils/adminRoles';
 
 interface AuthContextValue {
   user: User | null;
   authReady: boolean;
   isAdmin: boolean;
+  role: AdminRole | null;
+  isOwner: boolean;
+  isBootstrappedOwner: boolean;
+  canEditCatalog: boolean;
+  canDeleteCatalog: boolean;
   checkingAdmin: boolean;
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
@@ -36,7 +46,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [role, setRole] = useState<AdminRole | null>(null);
   const [checkingAdmin, setCheckingAdmin] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -46,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthError(null);
 
       if (!nextUser) {
-        setIsAdmin(false);
+        setRole(null);
         setCheckingAdmin(false);
         setAuthReady(true);
         return;
@@ -54,19 +64,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setCheckingAdmin(true);
       try {
-        if (
-          nextUser.emailVerified &&
-          nextUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
-        ) {
-          setIsAdmin(true);
-        } else if (nextUser.emailVerified) {
-          const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
-          setIsAdmin(adminSnap.exists() && adminSnap.data()?.role === 'admin');
+        if (nextUser.emailVerified && nextUser.email) {
+          const normalized = normalizeEmail(nextUser.email);
+          if (isBootstrappedOwnerEmail(normalized)) {
+            setRole('owner');
+          } else {
+            const adminDocId = emailToAdminDocId(normalized);
+            const adminSnap = await getDoc(doc(db, 'admins', adminDocId));
+            if (adminSnap.exists()) {
+              const data = adminSnap.data();
+              if (
+                data?.isActive === true &&
+                typeof data?.email === 'string' &&
+                normalizeEmail(data.email) === normalized &&
+                isAdminRole(data?.role)
+              ) {
+                setRole(data.role);
+              } else {
+                setRole(null);
+              }
+            } else {
+              setRole(null);
+            }
+          }
         } else {
-          setIsAdmin(false);
+          setRole(null);
         }
       } catch {
-        setIsAdmin(false);
+        setRole(null);
       } finally {
         setCheckingAdmin(false);
         setAuthReady(true);
@@ -97,17 +122,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signOut(auth);
   }, []);
 
+  const isAdmin = role !== null;
+  const isOwner = canManageAdmins(role);
+  const isBootstrappedOwner = isBootstrappedOwnerEmail(user?.email);
+  const canEditCatalog = canEditCatalogRole(role);
+  const canDeleteCatalog = canDeleteCatalogRole(role);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       authReady,
       isAdmin,
+      role,
+      isOwner,
+      isBootstrappedOwner,
+      canEditCatalog,
+      canDeleteCatalog,
       checkingAdmin,
       authError,
       signInWithGoogle,
       signOutUser,
     }),
-    [user, authReady, isAdmin, checkingAdmin, authError, signInWithGoogle, signOutUser]
+    [
+      user,
+      authReady,
+      isAdmin,
+      role,
+      isOwner,
+      isBootstrappedOwner,
+      canEditCatalog,
+      canDeleteCatalog,
+      checkingAdmin,
+      authError,
+      signInWithGoogle,
+      signOutUser,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
