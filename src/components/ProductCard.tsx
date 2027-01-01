@@ -1,19 +1,16 @@
 import { useState, type MouseEvent } from 'react';
-import { Plus } from 'lucide-react';
-import {
-  IRAQ_FRESH_MENU,
-  isMultiSizePrice,
-  type MenuCategory,
-  type MenuItem,
-  type SizeKey,
-} from '../data/menu';
-import { buildCartKey, getItemPrice } from '../utils/cart';
+import { Check, Minus, Plus } from 'lucide-react';
+import { IRAQ_FRESH_MENU, isMultiSizePrice, type MenuCategory, type MenuItem, type SizeKey } from '../data/menu';
+import { buildCartKey, getItemPrice, normalizeArabicSearch } from '../utils/cart';
 import type { ManagedMenuItem } from '../utils/catalog';
+import { DrinkThumbnail } from './DrinkThumbnail';
 
 interface ProductCardProps {
   item: ManagedMenuItem;
   category: Omit<MenuCategory, 'items'>;
+  searchQuery: string;
   quantityByKey: Record<string, number>;
+  onUpdateQuantity: (key: string, delta: number) => void;
   onAdd: (
     item: MenuItem,
     categoryName: string,
@@ -23,170 +20,111 @@ interface ProductCardProps {
   ) => void;
 }
 
-export function ProductCard({
-  item,
-  category,
-  quantityByKey,
-  onAdd,
-}: ProductCardProps) {
-  const hasSizes = isMultiSizePrice(item.prices);
-  const hasOptions = Boolean(item.options_ar && item.options_ar.length > 0);
-
-  const [selectedSize, setSelectedSize] = useState<SizeKey>('medium');
-  const [selectedOption, setSelectedOption] = useState<string | undefined>(
-    item.options_ar?.[0]
+function Price({ value }: { value: number }) {
+  return (
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap font-extrabold text-fresh tabular-nums">
+      {value}
+      <span className="text-sm font-semibold text-muted">{IRAQ_FRESH_MENU.currency.ar_label}</span>
+    </span>
   );
-  const [imgFailed, setImgFailed] = useState(false);
+}
 
-  const activeSize: SizeKey | undefined = hasSizes ? selectedSize : undefined;
-  const activeOption: string | undefined = hasOptions ? selectedOption : undefined;
+const choiceStyle = 'flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-edge px-2 text-sm font-bold text-muted hover:border-fresh aria-pressed:border-fresh aria-pressed:bg-ice aria-pressed:text-fresh aria-pressed:inset-ring-1 aria-pressed:inset-ring-fresh';
 
-  const livePrice = getItemPrice(item, activeSize);
-  const currentKey = buildCartKey(item.id, activeSize, activeOption);
-  const inCartCount = quantityByKey[currentKey] ?? 0;
+export function ProductCard({ item, category, searchQuery, quantityByKey, onAdd, onUpdateQuantity }: ProductCardProps) {
+  const [size, setSize] = useState<SizeKey>('medium');
+  const [option, setOption] = useState<string>();
+  const options = item.options_ar ?? [];
+  const prices = item.prices;
+  const activeSize = isMultiSizePrice(prices) ? size : undefined;
+  const matchingOption = searchQuery && options.find((value) =>
+    normalizeArabicSearch(value).includes(normalizeArabicSearch(searchQuery))
+  );
+  const activeOption = option && options.includes(option) ? option : matchingOption || options[0];
+  const key = buildCartKey(item.id, activeSize, activeOption);
+  const quantity = quantityByKey[key] ?? 0;
+  const name = searchQuery && category.id === 2 && !item.name_ar.startsWith('عصير')
+    ? `عصير ${item.name_ar}` : item.name_ar;
+  const label = [name, activeSize && IRAQ_FRESH_MENU.size_labels[activeSize], activeOption].filter(Boolean).join(' ');
 
-  const handleAddClick = (e: MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    onAdd(item, category.name_ar, activeSize, activeOption, rect);
-  };
+  function add(e: MouseEvent<HTMLButtonElement>) {
+    onAdd(item, category.name_ar, activeSize, activeOption, e.currentTarget.getBoundingClientRect());
+  }
 
   return (
     <article
       data-testid={`product-card-${item.id}`}
-      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1B1B20] transition-colors duration-150 hover:border-white/[0.15]"
+      className="grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2.5 bg-white px-3 py-2.5 max-[359px]:px-2 md:rounded-2xl md:border md:border-line md:p-4 md:transition-colors md:hover:border-edge"
     >
-      {item.imageUrl && !imgFailed && (
-        <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-white/[0.06] bg-[#151519]">
-          <img
-            src={item.imageUrl}
-            alt={item.name_ar}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#1B1B20]/70 to-transparent"
-          />
+      <div className="flex min-w-0 items-center gap-3 max-[359px]:gap-2">
+        <DrinkThumbnail item={item} />
+        <div className="min-w-0 wrap-anywhere">
+          <h3 className="text-[17px] leading-snug font-bold">{name}</h3>
+          <div data-testid={`product-price-${item.id}`} className={activeSize ? 'sr-only' : 'mt-0.5 leading-5'}>
+            <Price value={getItemPrice(item, activeSize)} />
+          </div>
+        </div>
+      </div>
+
+      <div className="inline-flex min-h-11 items-center rounded-[13px] bg-ice text-fresh">
+        <button
+          type="button"
+          onClick={add}
+          aria-label={`إضافة ${label}`}
+          className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[13px] text-sm font-extrabold transition-colors hover:bg-fresh hover:text-white active:scale-95 ${quantity ? '' : 'px-3.5'}`}
+        >
+          <Plus size={17} strokeWidth={2.6} aria-hidden="true" />
+          {!quantity && 'إضافة'}
+        </button>
+        {quantity > 0 && (
+          <>
+            <span aria-live="polite" className="min-w-5 text-center font-bold tabular-nums">{quantity}</span>
+            <button
+              type="button"
+              aria-label={`${quantity === 1 ? 'حذف' : 'إنقاص كمية'} ${label}`}
+              onClick={() => onUpdateQuantity(key, -1)}
+              className="grid size-11 place-items-center rounded-[13px] hover:bg-fresh hover:text-white"
+            >
+              <Minus size={17} strokeWidth={2.6} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {isMultiSizePrice(prices) && (
+        <div role="group" aria-label={`اختر حجم ${name}`} className="col-span-full grid grid-cols-2 gap-2">
+          {(['medium', 'large'] as const).map((value) => (
+            <button
+              type="button"
+              key={value}
+              onClick={() => setSize(value)}
+              aria-pressed={activeSize === value}
+              className={choiceStyle}
+            >
+              {activeSize === value && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+              {value === 'medium' ? 'وسط' : 'كبير'}
+              <Price value={prices[value]} />
+            </button>
+          ))}
         </div>
       )}
 
-      <div className="flex flex-1 flex-col justify-between p-4">
-        <div>
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-base font-bold leading-snug text-[#F4F3EF]">
-              {item.name_ar}
-            </h3>
-            {category.name_en && (
-              <span
-                dir="ltr"
-                className="font-latin shrink-0 pt-0.5 text-[11px] font-medium tracking-wide text-zinc-500"
-              >
-                {category.name_en}
-              </span>
-            )}
-          </div>
-
-        {/* Inline multi-size toggle for Frappe & Frappuccino */}
-        {hasSizes && isMultiSizePrice(item.prices) && (
-          <div className="mt-3">
-            <div
-              role="group"
-              aria-label={`اختر حجم ${item.name_ar}`}
-              className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.06] bg-[#121215] p-1"
+      {options.length > 0 && (
+        <div role="group" aria-label={`اختر نكهة ${name}`} className="col-span-full flex flex-wrap gap-2">
+          {options.map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setOption(value)}
+              aria-pressed={activeOption === value}
+              className={`${choiceStyle} grow`}
             >
-              <button
-                type="button"
-                onClick={() => setSelectedSize('medium')}
-                aria-pressed={selectedSize === 'medium'}
-                className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  selectedSize === 'medium'
-                    ? 'bg-[#2A2A32] text-[#A3E635]'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                وسط · <span className="tabular-nums">{item.prices.medium}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedSize('large')}
-                aria-pressed={selectedSize === 'large'}
-                className={`min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  selectedSize === 'large'
-                    ? 'bg-[#2A2A32] text-[#A3E635]'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                كبير · <span className="tabular-nums">{item.prices.large}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Inline selectable flavor chips for Fruit Tea & Herbs */}
-        {hasOptions && item.options_ar && (
-          <div className="mt-3">
-            <div
-              role="group"
-              aria-label={`اختر نكهة ${item.name_ar}`}
-              className="flex flex-wrap gap-1.5"
-            >
-              {item.options_ar.map((option) => {
-                const isSelected = selectedOption === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setSelectedOption(option)}
-                    aria-pressed={isSelected}
-                    className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                      isSelected
-                        ? 'border-[#A3E635]/60 bg-[#A3E635]/15 text-[#D9F99D]'
-                        : 'border-white/[0.08] bg-[#121215] text-zinc-400 hover:border-white/[0.18] hover:text-zinc-200'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Price & Add action */}
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
-        <div className="flex items-baseline gap-1.5">
-          <span
-            data-testid={`product-price-${item.id}`}
-            className="tabular-nums text-lg font-extrabold text-[#F4F3EF]"
-          >
-            {livePrice}
-          </span>
-          <span className="text-xs font-medium text-zinc-400">
-            {IRAQ_FRESH_MENU.currency.ar_label}
-          </span>
-          {inCartCount > 0 && (
-            <span className="mr-1.5 text-xs font-semibold text-[#10B981] tabular-nums">
-              · في السلة ({inCartCount})
-            </span>
-          )}
+              {activeOption === value && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+              {value}
+            </button>
+          ))}
         </div>
-
-        <button
-          type="button"
-          onClick={handleAddClick}
-          aria-label={`إضافة ${item.name_ar}${
-            activeSize ? ` ${IRAQ_FRESH_MENU.size_labels[activeSize]}` : ''
-          }${activeOption ? ` ${activeOption}` : ''}`}
-          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#A3E635]/35 bg-[#A3E635]/14 px-4 py-2 text-xs font-extrabold text-[#D9F99D] transition-all duration-150 hover:border-[#A3E635] hover:bg-[#A3E635] hover:text-[#121215] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] whitespace-nowrap shrink-0 cursor-pointer sm:text-sm"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-          <span>إضافة</span>
-        </button>
-      </div>
-      </div>
+      )}
     </article>
   );
 }

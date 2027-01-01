@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ShoppingBag } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
+import { IRAQ_FRESH_MENU } from '../data/menu';
 
 export interface FlyingOrb {
   id: number;
@@ -13,6 +14,7 @@ export interface FlyingOrb {
 interface FloatingCartProps {
   anchorRef: RefObject<HTMLDivElement | null>;
   totalItems: number;
+  totalPrice: number;
   bounceSignal: number;
   flyingOrbs: FlyingOrb[];
   onOrbComplete: (id: number) => void;
@@ -22,6 +24,7 @@ interface FloatingCartProps {
 export function FloatingCart({
   anchorRef,
   totalItems,
+  totalPrice,
   bounceSignal,
   flyingOrbs,
   onOrbComplete,
@@ -36,15 +39,15 @@ export function FloatingCart({
     return () => window.clearTimeout(timer);
   }, [bounceSignal]);
 
+  const barPosition = 'fixed inset-x-0 bottom-0 mx-auto w-full max-w-xl px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]';
   return (
     <>
-      {/* Permanent invisible fixed anchor at exact bottom-left cart coordinates */}
-      <div
-        ref={anchorRef}
-        data-testid="cart-anchor"
-        aria-hidden="true"
-        className="pointer-events-none fixed bottom-6 left-6 z-40 h-14 w-14"
-      />
+      {/* Keep the destination aligned with the badge even before the first add. */}
+      <div className={`${barPosition} pointer-events-none`} aria-hidden="true">
+        <div className="flex h-[54px] items-center px-5">
+          <div ref={anchorRef} data-testid="cart-anchor" className="size-7" />
+        </div>
+      </div>
 
       {/* Fixed overlay layer for curved parabolic fly-to-cart particles */}
       <div
@@ -78,7 +81,7 @@ export function FloatingCart({
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 onAnimationComplete={() => onOrbComplete(orb.id)}
-                className="fixed top-0 left-0 flex h-5 w-5 items-center justify-center rounded-full bg-[#A3E635] text-[10px] font-black text-[#121215] shadow-[0_0_16px_rgba(163,230,53,0.75)]"
+                className="fixed top-0 left-0 flex h-5 w-5 items-center justify-center rounded-full bg-berry text-[10px] font-black text-white shadow-md"
               >
                 +1
               </motion.div>
@@ -87,51 +90,42 @@ export function FloatingCart({
         </AnimatePresence>
       </div>
 
-      {/* Conditional Floating Circular Cart Button (hidden when totalItems === 0) */}
       <AnimatePresence>
         {totalItems > 0 && (
-          <motion.button
-            key="floating-cart-btn"
-            type="button"
-            data-testid="floating-cart-button"
-            onClick={onOpenCart}
-            aria-label={`افتح سلة الطلبات، ${totalItems} عنصر`}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{
-              scale: isBouncing ? [1, 1.2, 0.94, 1] : 1,
-              opacity: 1,
-            }}
-            exit={{
-              scale: 0.4,
-              opacity: 0,
-              transition: { duration: 0.16, ease: 'easeIn' },
-            }}
-            transition={
-              isBouncing
-                ? {
-                    scale: { type: 'tween', duration: 0.32, ease: 'easeInOut' },
-                    opacity: { duration: 0.2 },
-                  }
-                : {
-                    type: 'spring',
-                    stiffness: 420,
-                    damping: 22,
-                  }
-            }
-            className="fixed bottom-6 left-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#A3E635] text-[#121215] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-white/20 transition-colors hover:bg-[#BEF264] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] cursor-pointer"
+          <motion.div
+            key="cart-bar"
+            className={`${barPosition} z-40 rounded-t-[22px] border-t border-line bg-white shadow-[0_-5px_20px_rgba(19,47,70,0.05)]`}
+            initial={{ y: '100%', opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '100%', opacity: 0 }}
+            transition={{ duration: 0.18 }}
           >
-            <ShoppingBag className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />
-            <motion.span
-              key={totalItems}
-              data-testid="cart-badge-count"
-              initial={{ scale: 0.6 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 520, damping: 20 }}
-              className="tabular-nums absolute -top-1.5 -right-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-full border-2 border-[#121215] bg-[#10B981] px-1.5 text-xs font-extrabold text-[#0B110E]"
+            <button
+              type="button"
+              data-testid="floating-cart-button"
+              aria-haspopup="dialog"
+              onClick={onOpenCart}
+              className="flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[15px] bg-berry px-5 py-2 font-extrabold text-white transition-colors hover:bg-[#ab251f]"
             >
-              {totalItems}
-            </motion.span>
-          </motion.button>
+              <span className="flex items-center gap-3">
+                <motion.span
+                  data-testid="cart-badge-count"
+                  animate={{ scale: isBouncing ? [1, 1.2, 1] : 1 }}
+                  transition={{ duration: 0.3 }}
+                  className="grid min-h-7 min-w-7 place-items-center rounded-lg bg-white px-1.5 text-sm text-berry tabular-nums"
+                >
+                  {totalItems}
+                </motion.span>
+                عرض السلة
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="text-lg tabular-nums">
+                  {totalPrice} <span className="text-sm">{IRAQ_FRESH_MENU.currency.ar_label}</span>
+                </span>
+                <ChevronLeft size={18} aria-hidden="true" />
+              </span>
+            </button>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

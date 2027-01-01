@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { Check, LayoutGrid, X } from 'lucide-react';
 import type { MenuCategory } from '../data/menu';
 
 interface CategoryBarProps {
@@ -6,55 +8,86 @@ interface CategoryBarProps {
   onSelectCategory: (id: number | 'all') => void;
 }
 
-export function CategoryBar({
-  categories,
-  selectedCategoryId,
-  onSelectCategory,
-}: CategoryBarProps) {
-  return (
-    <nav
-      aria-label="أقسام المنيو"
-      className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#121215]/92 backdrop-blur-md"
-    >
-      <div className="relative mx-auto max-w-6xl px-4 py-2.5 sm:px-6">
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 pl-8">
-          <button
-            type="button"
-            onClick={() => onSelectCategory('all')}
-            aria-pressed={selectedCategoryId === 'all'}
-            className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] sm:text-sm ${
-              selectedCategoryId === 'all'
-                ? 'bg-[#A3E635] text-[#121215]'
-                : 'border border-white/[0.08] bg-[#1B1B20] text-zinc-300 hover:border-white/[0.16] hover:text-white'
-            }`}
-          >
-            الكل
-          </button>
+const shortNames: Record<number, string> = {
+  1: 'زبادي', 2: 'عصائر', 3: 'فرابية', 4: 'موهيتو', 5: 'ميكسات',
+  8: 'ساخنة', 9: 'بناتية',
+};
 
-          {categories.map((category) => {
-            const isActive = selectedCategoryId === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => onSelectCategory(category.id)}
-                aria-pressed={isActive}
-                className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] sm:text-sm ${
-                  isActive
-                    ? 'bg-[#A3E635] font-bold text-[#121215]'
-                    : 'border border-white/[0.08] bg-[#1B1B20] text-zinc-300 hover:border-white/[0.16] hover:text-white'
-                }`}
-              >
-                {category.name_ar}
-              </button>
-            );
-          })}
+export function CategoryBar({ categories, selectedCategoryId, onSelectCategory }: CategoryBarProps) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const activeTab = useRef<HTMLButtonElement>(null);
+  const tabs = [
+    { id: 'all' as const, label: 'الكل', title: 'كل المشروبات' },
+    ...categories.map(({ id, name_ar }) => {
+      const title = name_ar.replace(/^قسم /, '');
+      return { id, title, label: shortNames[id] ?? title };
+    }),
+  ];
+
+  useEffect(() => {
+    activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selectedCategoryId]);
+
+  return (
+    <nav aria-label="أقسام المنيو" className="sticky top-0 z-30 bg-cream">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-3.5 py-2 sm:px-6">
+        <div className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain scroll-px-1 p-1">
+          {tabs.map(({ id, label }) => (
+            <button
+              key={id}
+              ref={selectedCategoryId === id ? activeTab : null}
+              type="button"
+              onClick={() => onSelectCategory(id)}
+              aria-pressed={selectedCategoryId === id}
+              className="min-h-11 shrink-0 rounded-[13px] border border-line bg-white px-3.5 text-sm font-bold text-fresh transition-colors hover:border-fresh aria-pressed:border-fresh aria-pressed:bg-fresh aria-pressed:text-white"
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-14 bg-gradient-to-r from-[#121215] via-[#121215]/75 to-transparent sm:left-6"
-        />
+        <button
+          type="button"
+          aria-label="عرض كل الأقسام"
+          aria-haspopup="dialog"
+          onClick={() => sheet.current?.showModal()}
+          className="grid size-11 shrink-0 place-items-center rounded-[13px] border border-line bg-white text-fresh hover:border-fresh"
+        >
+          <LayoutGrid size={21} aria-hidden="true" />
+        </button>
       </div>
+
+      <dialog
+        ref={sheet}
+        aria-labelledby="category-picker"
+        onClick={(e) => { if (e.target === e.currentTarget) sheet.current?.close(); }}
+        className="fixed inset-x-0 top-auto bottom-0 mx-auto w-full max-w-lg rounded-t-3xl bg-cream sm:inset-y-0 sm:my-auto sm:rounded-3xl"
+      >
+        <div className="px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="category-picker" className="text-xl font-extrabold">أقسام المنيو</h2>
+            <button type="button" aria-label="إغلاق الأقسام" onClick={() => sheet.current?.close()} className="grid size-11 place-items-center rounded-xl hover:bg-ice">
+              <X size={21} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {tabs.map(({ id, title }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={selectedCategoryId === id}
+                onClick={() => {
+                  sheet.current?.close();
+                  onSelectCategory(id);
+                }}
+                className="flex min-h-12 items-center justify-between gap-1 rounded-xl border border-line bg-white px-3 py-2 text-start text-sm font-bold text-fresh first:col-span-full hover:border-fresh aria-pressed:border-fresh aria-pressed:bg-fresh aria-pressed:text-white"
+              >
+                {title}
+                {selectedCategoryId === id && <Check size={18} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      </dialog>
     </nav>
   );
 }

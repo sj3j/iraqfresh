@@ -170,9 +170,15 @@ export function validateCheckoutForm(values: CheckoutFormValues): {
   };
 }
 
-/**
- * Normalizes Arabic text for forgiving search (alef variations, teh marbuta, alef maksura).
- */
+// Normalize for matching only. Keep the catalog's spelling in the cart and order.
+const searchAliases = new Map([
+  ['منجا', 'مانجو'], ['مانجا', 'مانجو'], ['منجو', 'مانجو'], ['mango', 'مانجو'],
+  ['فروله', 'فراوله'], ['strawberry', 'فراوله'],
+  ['عصير', 'عصائر'], ['juice', 'عصائر'], ['yogurt', 'زبادي'],
+  ['frappe', 'فرابيه'], ['mojito', 'موهيتو'], ['oreo', 'اوريو'],
+  ['banana', 'موز'], ['peach', 'خوخ'], ['kiwi', 'كيوي'],
+]);
+
 export function normalizeArabicSearch(text: string): string {
   return text
     .toLowerCase()
@@ -180,7 +186,10 @@ export function normalizeArabicSearch(text: string): string {
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/[\u064B-\u065F]/g, '');
+    .replace(/[\u0640\u064B-\u065F]/g, '')
+    .split(/\s+/)
+    .map((word) => searchAliases.get(word) ?? word)
+    .join(' ');
 }
 
 export function filterMenuCategories<T extends MenuCategory>(
@@ -188,27 +197,17 @@ export function filterMenuCategories<T extends MenuCategory>(
   selectedCategoryId: number | 'all',
   query: string
 ): T[] {
-  const normalizedQuery = normalizeArabicSearch(query);
-
+  const terms = normalizeArabicSearch(query).split(' ').filter(Boolean);
   return categories
     .filter((cat) => selectedCategoryId === 'all' || cat.id === selectedCategoryId)
     .map((cat) => {
-      if (!normalizedQuery) return cat;
-      const catMatch =
-        normalizeArabicSearch(cat.name_ar).includes(normalizedQuery) ||
-        (cat.name_en ? cat.name_en.toLowerCase().includes(normalizedQuery) : false);
-
-      if (catMatch) return cat;
-
-      const filteredItems = cat.items.filter((item) => {
-        if (normalizeArabicSearch(item.name_ar).includes(normalizedQuery)) return true;
-        if (item.options_ar?.some((opt) => normalizeArabicSearch(opt).includes(normalizedQuery))) {
-          return true;
-        }
-        return false;
+      if (!terms.length) return cat;
+      const category = normalizeArabicSearch([cat.name_ar, cat.name_en].join(' '));
+      const items = cat.items.filter((item) => {
+        const drink = normalizeArabicSearch([item.name_ar, ...(item.options_ar ?? [])].join(' '));
+        return terms.every((term) => category.includes(term) || drink.includes(term));
       });
-
-      return { ...cat, items: filteredItems };
+      return { ...cat, items };
     })
     .filter((cat) => cat.items.length > 0);
 }

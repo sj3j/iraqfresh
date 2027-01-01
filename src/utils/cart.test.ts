@@ -123,3 +123,21 @@ test('Arabic search normalizes alef/teh marbuta and matches flavor options', () 
   assert.equal(mintRes.length, 1);
   assert.equal(mintRes[0].items[0].id, 44);
 });
+
+test('search unifies Arabic spellings and English aliases without duplicating drinks', () => {
+  const ids = (query: string, category: number | 'all' = 'all') =>
+    filterMenuCategories(IRAQ_FRESH_MENU.categories, category, query)
+      .flatMap((cat) => cat.items.map((item) => item.id));
+
+  for (const query of ['منجا', 'مانجو', 'مَانْجُو', 'Mango', 'مانجا']) {
+    assert.deepEqual(ids(query), [2, 8, 16, 28, 31, 32, 34, 61, 68]);
+  }
+  for (const query of ['فراولة', 'فروله', 'strawberry']) {
+    assert.deepEqual(ids(query), [3, 7, 13, 17, 25, 33, 41, 59]);
+  }
+  assert.deepEqual(ids('مانجو', 4), [28]);
+  assert.deepEqual(ids('عصير مانجو'), [8]);
+  assert.deepEqual(ids('  mango   oreo  '), [32, 68]);
+  assert.deepEqual(ids('mintXYZ'), []);
+  assert.equal(ids('   ').length, 68);
+});
